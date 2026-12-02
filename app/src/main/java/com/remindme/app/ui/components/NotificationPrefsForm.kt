@@ -32,12 +32,7 @@ import com.remindme.app.ui.theme.BorderSubtle
 import com.remindme.app.ui.theme.TextPrimary
 import com.remindme.app.ui.theme.TextTertiary
 
-data class ChannelPref(
-    val enabled: Boolean = true,
-    val leadTime: String = "morning_of",
-    val customTime: String = "",
-    val offsetDays: Int = 0
-)
+typealias ChannelPref = com.remindme.app.ui.preferences.ChannelPref
 
 private fun formatTime12h(time: String): String {
     val parts = time.split(":")
@@ -294,23 +289,7 @@ fun NotificationPrefsForm(
                                             modifier = Modifier.fillMaxWidth(),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            TimePicker(
-                                                state = timePickerState,
-                                                colors = TimePickerDefaults.colors(
-                                                    clockDialColor = appControlColor(),
-                                                    selectorColor = Accent500,
-                                                    containerColor = appControlColor(),
-                                                    periodSelectorBorderColor = Accent500,
-                                                    periodSelectorSelectedContainerColor = Accent500,
-                                                    periodSelectorUnselectedContainerColor = appControlColor(),
-                                                    periodSelectorSelectedContentColor = Color.White,
-                                                    periodSelectorUnselectedContentColor = com.remindme.app.ui.theme.TextSecondary,
-                                                    timeSelectorSelectedContainerColor = Accent500,
-                                                    timeSelectorUnselectedContainerColor = appControlColor(),
-                                                    timeSelectorSelectedContentColor = Color.White,
-                                                    timeSelectorUnselectedContentColor = TextPrimary
-                                                )
-                                            )
+                                            TimePicker(state = timePickerState)
                                         }
                                     },
                                     confirmButton = {

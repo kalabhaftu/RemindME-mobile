@@ -101,6 +101,7 @@ dependencies {
 
   // Core Android dependencies
   implementation(libs.androidx.core.ktx)
+  implementation(libs.androidx.core.splashscreen)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.activity.compose)
   implementation("androidx.fragment:fragment-ktx:1.8.9")
@@ -109,10 +110,15 @@ dependencies {
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.viewmodel.compose)
 
-  // Compose
+  // Compose & Material 3 Expressive + Adaptive
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.compose.material3)
+  implementation(libs.androidx.compose.material3.adaptive.navigation.suite)
+  implementation(libs.androidx.compose.material3.adaptive)
+  implementation(libs.androidx.compose.material3.adaptive.layout)
+  implementation(libs.androidx.compose.material3.adaptive.navigation)
+  implementation(libs.androidx.compose.material3.adaptive.navigation3)
   implementation(libs.androidx.compose.material.icons.extended)
   implementation("com.composables:icons-lucide-android:2.2.1")
   implementation(libs.coil.compose)
@@ -144,7 +150,7 @@ dependencies {
   implementation("androidx.work:work-runtime-ktx:2.9.1")
   
   // DataStore
-  implementation("androidx.datastore:datastore-preferences:1.0.0")
+  implementation(libs.androidx.datastore.preferences)
 
   // Firebase
   implementation(platform(libs.firebase.bom))

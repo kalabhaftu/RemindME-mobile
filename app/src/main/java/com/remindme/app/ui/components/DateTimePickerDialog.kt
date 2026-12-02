@@ -105,23 +105,7 @@ fun DateTimePickerDialog(
             title = { Text("Select time", color = AppColors.textPrimary) },
             text = {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
-                    TimePicker(
-                        state = timePickerState,
-                        colors = TimePickerDefaults.colors(
-                            clockDialColor = AppColors.bgSurface2,
-                            selectorColor = AppColors.accent500,
-                            containerColor = AppColors.bgSurface2,
-                            periodSelectorBorderColor = AppColors.accent500,
-                            periodSelectorSelectedContainerColor = AppColors.accent500,
-                            periodSelectorUnselectedContainerColor = AppColors.bgSurface2,
-                            periodSelectorSelectedContentColor = AppColors.textPrimary,
-                            periodSelectorUnselectedContentColor = AppColors.textSecondary,
-                            timeSelectorSelectedContainerColor = AppColors.accent500,
-                            timeSelectorUnselectedContainerColor = AppColors.bgSurface2,
-                            timeSelectorSelectedContentColor = AppColors.textPrimary,
-                            timeSelectorUnselectedContentColor = AppColors.textPrimary
-                        )
-                    )
+                    TimePicker(state = timePickerState)
                 }
             }
         )
