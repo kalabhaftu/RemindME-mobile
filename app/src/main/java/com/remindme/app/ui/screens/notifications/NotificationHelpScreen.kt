@@ -1,247 +1,180 @@
 package com.remindme.app.ui.screens.notifications
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.remindme.app.ui.components.AppCard
-import com.remindme.app.ui.components.TopBar
-import com.remindme.app.ui.components.AppScaffold
+import com.remindme.app.R
+import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
 import com.remindme.app.ui.components.AppIcons
-import com.remindme.app.ui.theme.*
+import com.remindme.app.ui.designsystem.components.RemindMeCard
+import com.remindme.app.ui.designsystem.components.RemindMeIcon
+import com.remindme.app.ui.designsystem.components.RemindMeTopAppBar
+import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
+import com.remindme.app.ui.designsystem.tokens.SizeTokens
+import com.remindme.app.ui.designsystem.tokens.SpacingTokens
 
+private data class HelpGuideEntry(
+    @param:StringRes val titleRes: Int,
+    @param:StringRes val descRes: Int,
+    @param:DrawableRes val iconRes: Int
+)
+
+private data class HelpGuideSection(
+    @param:StringRes val titleRes: Int,
+    val entries: List<HelpGuideEntry>
+)
+
+private val helpSections = listOf(
+    HelpGuideSection(
+        titleRes = R.string.help_section_timing,
+        entries = listOf(
+            HelpGuideEntry(R.string.help_event_time_title, R.string.help_event_time_desc, AppIcons.CalendarToday),
+            HelpGuideEntry(R.string.help_prefs_title, R.string.help_prefs_desc, AppIcons.Notifications)
+        )
+    ),
+    HelpGuideSection(
+        titleRes = R.string.help_section_delivery,
+        entries = listOf(
+            HelpGuideEntry(R.string.help_at_time_title, R.string.help_at_time_desc, AppIcons.Timer),
+            HelpGuideEntry(R.string.help_morning_title, R.string.help_morning_desc, AppIcons.WbSunny),
+            HelpGuideEntry(R.string.help_noon_title, R.string.help_noon_desc, AppIcons.AccessTime),
+            HelpGuideEntry(R.string.help_evening_title, R.string.help_evening_desc, AppIcons.Snooze),
+            HelpGuideEntry(R.string.help_custom_title, R.string.help_custom_desc, AppIcons.Settings)
+        )
+    ),
+    HelpGuideSection(
+        titleRes = R.string.help_section_offsets,
+        entries = listOf(
+            HelpGuideEntry(R.string.help_offset_same_title, R.string.help_offset_same_desc, AppIcons.Event),
+            HelpGuideEntry(R.string.help_offset_1_title, R.string.help_offset_1_desc, AppIcons.DateRange),
+            HelpGuideEntry(R.string.help_offset_3_title, R.string.help_offset_3_desc, AppIcons.DateRange),
+            HelpGuideEntry(R.string.help_offset_7_title, R.string.help_offset_7_desc, AppIcons.CalendarViewWeek)
+        )
+    ),
+    HelpGuideSection(
+        titleRes = R.string.help_section_channels,
+        entries = listOf(
+            HelpGuideEntry(R.string.help_channel_push_title, R.string.help_channel_push_desc, AppIcons.Smartphone),
+            HelpGuideEntry(R.string.help_channel_telegram_title, R.string.help_channel_telegram_desc, AppIcons.Send),
+            HelpGuideEntry(R.string.help_channel_email_title, R.string.help_channel_email_desc, AppIcons.Email)
+        )
+    )
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationHelpScreen(onBack: () -> Unit) {
-    AppScaffold(
-        snackbarHost = {},
-        appBar = {
-            TopBar(
-                title = "Notification Guide",
-                leading = {
-                    androidx.compose.material3.IconButton(onClick = onBack) {
-                        com.remindme.app.ui.components.AppIcon(
-                            iconRes = AppIcons.ArrowBack,
-                            color = TextPrimary
-                        )
-                    }
-                }
+    val spacing = RemindMeThemeTokens.spacing
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            RemindMeTopAppBar(
+                title = stringResource(R.string.nav_notification_guide),
+                onBack = onBack
             )
         }
-    ) { paddingValues ->
-        LazyColumn(
-            contentPadding = PaddingValues(top = 16.dp, bottom = 40.dp, start = 16.dp, end = 16.dp),
-            modifier = Modifier.fillMaxSize().padding(paddingValues)
+    ) { innerPadding ->
+        AdaptiveCenteredContainer(
+            maxWidth = SizeTokens.maxListWidth,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
         ) {
-            item {
-                Text(
-                    text = "Event Time vs. Notification Time",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextPrimary,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            item {
-                HelpCard(
-                    title = "Event Date & Time (Date Picker)",
-                    description = "Defines when the event itself occurs or when the task is due (e.g., November 10 at 4:30 PM). For all-day events like Birthdays and Subscription renewal dates, only the calendar date is selected.",
-                    icon = AppIcons.CalendarToday
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            item {
-                HelpCard(
-                    title = "Notification Preferences (When Alerts Fire)",
-                    description = "Controls when and how RemindME alerts you relative to the event date. You can configure separate alert times and advance notice for Push notifications, Telegram, and Email.",
-                    icon = AppIcons.Notifications
-                )
-                Spacer(modifier = Modifier.height(24.dp))
-            }
-
-            item {
-                Text(
-                    text = "Delivery Times",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextPrimary,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            item {
-                HelpCard(
-                    title = "At time of event",
-                    description = "Fires at 12:00 PM for all-day events, or at the exact event hour for timed tasks.",
-                    icon = AppIcons.Timer
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            item {
-                HelpCard(
-                    title = "Morning of",
-                    description = "Fires at 09:00 AM in your timezone on the target date.",
-                    icon = AppIcons.WbSunny
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            item {
-                HelpCard(
-                    title = "Noon of",
-                    description = "Fires at 12:00 PM in your timezone on the target date.",
-                    icon = AppIcons.AccessTime
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            item {
-                HelpCard(
-                    title = "Evening of",
-                    description = "Fires at 18:00 (6:00 PM) in your timezone on the target date.",
-                    icon = AppIcons.Snooze
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            item {
-                HelpCard(
-                    title = "Custom",
-                    description = "Fires at any exact hour and minute you choose (e.g., 15:30).",
-                    icon = AppIcons.Settings
-                )
-                Spacer(modifier = Modifier.height(24.dp))
-            }
-
-            item {
-                Text(
-                    text = "Advance Notice (Offsets)",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextPrimary,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            item {
-                HelpCard(
-                    title = "Same day",
-                    description = "Alerts you on the day of the event at your chosen notification time.",
-                    icon = AppIcons.Event
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            item {
-                HelpCard(
-                    title = "1 day before",
-                    description = "Alerts you 1 day prior to the event (for example, the evening before a friend's birthday so you have time to prepare).",
-                    icon = AppIcons.DateRange
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            item {
-                HelpCard(
-                    title = "2 days before",
-                    description = "Alerts you 2 days prior to the event date.",
-                    icon = AppIcons.DateRange
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            item {
-                HelpCard(
-                    title = "1 week before",
-                    description = "Alerts you 7 days in advance for long-term preparation.",
-                    icon = AppIcons.CalendarViewWeek
-                )
-                Spacer(modifier = Modifier.height(24.dp))
-            }
-
-            item {
-                Text(
-                    text = "Delivery Channels",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextPrimary,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            item {
-                HelpCard(
-                    title = "In-App & Push",
-                    description = "Instant native notifications delivered directly to your Android device with quick actions.",
-                    icon = AppIcons.Smartphone
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            item {
-                HelpCard(
-                    title = "Telegram",
-                    description = "Direct messages sent to your Telegram chat via the RemindME bot.",
-                    icon = AppIcons.Send
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            item {
-                HelpCard(
-                    title = "Email",
-                    description = "Full reminder summaries delivered directly to your email inbox.",
-                    icon = AppIcons.Email
-                )
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    horizontal = spacing.screenHorizontal,
+                    vertical = SpacingTokens.lg
+                ),
+                verticalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
+            ) {
+                helpSections.forEachIndexed { sectionIdx, section ->
+                    item(key = "section-${section.titleRes}") {
+                        if (sectionIdx > 0) {
+                            Spacer(modifier = Modifier.height(SpacingTokens.sm))
+                        }
+                        Text(
+                            text = stringResource(section.titleRes),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    items(section.entries, key = { "${section.titleRes}-${it.titleRes}" }) { entry ->
+                        HelpGuideCard(entry = entry)
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-fun HelpCard(title: String, description: String, icon: Int) {
-    AppCard(
-        borderRadius = 16.dp,
-        modifier = Modifier.fillMaxWidth()
+private fun HelpGuideCard(entry: HelpGuideEntry) {
+    val spacing = RemindMeThemeTokens.spacing
+    RemindMeCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(spacing.cardPadding),
             verticalAlignment = Alignment.Top
         ) {
             Box(
                 modifier = Modifier
-                    .background(Accent500.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
-                    .padding(10.dp)
+                    .size(SizeTokens.avatarSm)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
             ) {
-                com.remindme.app.ui.components.AppIcon(iconRes = icon, contentDescription = null, tint = Accent500, modifier = Modifier.size(24.dp))
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            Column {
-                Text(
-                    text = title,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                RemindMeIcon(
+                    iconRes = entry.iconRes,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    size = SizeTokens.iconSm
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+            }
+            Spacer(modifier = Modifier.width(SpacingTokens.md))
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = description,
-                    fontSize = 14.sp,
-                    color = TextSecondary,
-                    lineHeight = 20.sp
+                    text = stringResource(entry.titleRes),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(SpacingTokens.xs))
+                Text(
+                    text = stringResource(entry.descRes),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

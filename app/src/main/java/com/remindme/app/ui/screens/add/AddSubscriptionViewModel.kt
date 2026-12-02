@@ -6,8 +6,8 @@ import com.remindme.app.data.AuthCache
 import com.remindme.app.data.remote.SupabaseManager
 import com.remindme.app.data.repository.ReminderRepository
 import com.remindme.app.data.repository.OfflineReminderRepository
-import com.remindme.app.ui.components.ChannelPref
-import com.remindme.app.ui.components.NotificationPrefsStore
+import com.remindme.app.ui.preferences.ChannelPref
+import com.remindme.app.ui.preferences.NotificationPrefsStore
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,15 +64,15 @@ class AddSubscriptionViewModel(application: Application) : AndroidViewModel(appl
     fun updateNotes(notes: String) = _uiState.update { it.copy(notes = notes) }
     fun updateNotificationPrefs(prefs: Map<String, ChannelPref>) = _uiState.update { it.copy(notificationPrefs = prefs) }
 
-    fun resetForNewSubscription() {
+    fun resetForNewSubscription(initialName: String? = null, initialNotes: String? = null) {
         _uiState.update {
             it.copy(
-                name = "",
+                name = initialName.orEmpty(),
                 amount = "",
                 currency = "USD",
                 cycle = "monthly",
                 renewalDate = null,
-                notes = "",
+                notes = initialNotes.orEmpty(),
                 logoUrl = null,
                 logoDomain = null,
                 logoLoaded = false,
@@ -82,6 +82,9 @@ class AddSubscriptionViewModel(application: Application) : AndroidViewModel(appl
                 isSuccess = false,
                 existingSubscriptionId = null
             )
+        }
+        if (!initialName.isNullOrBlank()) {
+            updateName(initialName)
         }
     }
     

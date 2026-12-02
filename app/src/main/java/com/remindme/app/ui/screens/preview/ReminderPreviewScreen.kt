@@ -10,45 +10,50 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.remindme.app.ui.components.AppCard
-import com.remindme.app.ui.components.AppIcon
-import com.remindme.app.ui.components.AppIcons
-import com.remindme.app.ui.components.AppScaffold
-import com.remindme.app.ui.components.CircledBackButton
-import com.remindme.app.ui.components.Spinner
-import com.remindme.app.ui.components.TopBar
-import com.remindme.app.ui.screens.edit.EditReminderViewModel
-import com.remindme.app.domain.models.ReminderItem
-import com.remindme.app.ui.theme.TextPrimary
-import com.remindme.app.ui.theme.TextSecondary
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.remindme.app.ui.components.AppButton
-import com.remindme.app.ui.components.appSurfaceColor
-import com.remindme.app.ui.theme.StateDanger
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.remindme.app.R
+import com.remindme.app.domain.models.ReminderItem
+import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
+import com.remindme.app.ui.components.AppIcons
+import com.remindme.app.ui.designsystem.components.RemindMeBadgePill
+import com.remindme.app.ui.designsystem.components.RemindMeCard
+import com.remindme.app.ui.designsystem.components.RemindMeConfirmDialog
+import com.remindme.app.ui.designsystem.components.RemindMeDestructiveButton
+import com.remindme.app.ui.designsystem.components.RemindMeEmptyState
+import com.remindme.app.ui.designsystem.components.RemindMeIcon
+import com.remindme.app.ui.designsystem.components.RemindMeIconButton
+import com.remindme.app.ui.designsystem.components.RemindMeLoadingIndicator
+import com.remindme.app.ui.designsystem.components.RemindMeSectionCard
+import com.remindme.app.ui.designsystem.components.RemindMeTopAppBar
+import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
+import com.remindme.app.ui.designsystem.theme.tabularNumbers
+import com.remindme.app.ui.designsystem.tokens.SizeTokens
+import com.remindme.app.ui.designsystem.tokens.SpacingTokens
+import com.remindme.app.ui.screens.edit.EditReminderViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReminderPreviewScreen(
     reminderId: String,
@@ -56,6 +61,7 @@ fun ReminderPreviewScreen(
     onEdit: (ReminderItem) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val spacing = RemindMeThemeTokens.spacing
     val vm: EditReminderViewModel = viewModel(
         key = "preview-reminder-$reminderId",
         factory = object : ViewModelProvider.Factory {
@@ -64,147 +70,252 @@ fun ReminderPreviewScreen(
                 EditReminderViewModel(context.applicationContext as Application) as T
         }
     )
-    val state by vm.uiState.collectAsState()
+    val state by vm.uiState.collectAsStateWithLifecycle()
     var showDeleteConfirmation by remember { mutableStateOf(false) }
+
     LaunchedEffect(reminderId) { vm.loadReminder(reminderId) }
     LaunchedEffect(state.isSuccess) {
         if (state.isSuccess) onBack()
     }
 
-    AppScaffold(appBar = {
-        Row(
-            modifier = Modifier
-                .statusBarsPadding()
-                .fillMaxWidth()
-                .padding(top = 8.dp, start = 16.dp, end = 16.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            CircledBackButton(onClick = onBack)
-            Spacer(Modifier.width(12.dp))
-            TopBar(
-                title = state.reminder?.name ?: "Reminder",
-                statusBarsPadding = false,
-                modifier = Modifier.weight(1f),
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            RemindMeTopAppBar(
+                title = state.reminder?.name ?: stringResource(R.string.preview_default_title),
+                onBack = onBack,
                 actions = {
                     state.reminder?.let { reminder ->
-                        IconButton(onClick = { onEdit(reminder) }) {
-                            AppIcon(iconRes = AppIcons.Edit, color = TextSecondary)
-                        }
+                        RemindMeIconButton(
+                            onClick = { onEdit(reminder) },
+                            iconRes = AppIcons.Edit,
+                            contentDescription = stringResource(R.string.action_edit)
+                        )
                     }
                 }
             )
         }
-    }) { padding ->
-        if (state.isLoading) {
+    ) { innerPadding ->
+        if (state.isLoading && state.reminder == null) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding),
+                    .padding(innerPadding),
                 contentAlignment = Alignment.Center
             ) {
-                Spinner()
+                RemindMeLoadingIndicator(contained = true, size = SizeTokens.iconHero)
             }
         } else {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                state.reminder?.let { reminder ->
-                    Text(reminder.name, color = TextPrimary, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                    Text(reminder.category.name.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }, color = TextSecondary)
-                    PreviewBlock("Details") {
-                        reminder.notes?.takeIf { it.isNotBlank() }?.let { PreviewValue("Notes", it) }
-                        reminder.person?.birthdate?.let { PreviewValue("Birthday", it) }
-                        reminder.subscription?.let { sub ->
-                            sub.renewalDate?.let { PreviewValue("Next Renewal", it) }
-                            if (sub.billingAmount != null) {
-                                val amountStr = "${sub.billingCurrency ?: "USD"} ${sub.billingAmount}"
-                                PreviewValue("Billing Amount", amountStr)
-                            }
-                            sub.cycle?.let { PreviewValue("Billing Cycle", it.replaceFirstChar { c -> c.uppercase() }) }
-                        }
-                        reminder.task?.let { task ->
-                            task.dueAt?.let { PreviewValue("Due Date", it) }
-                            reminder.recurrence?.let { rec ->
-                                if (rec.frequency != "none") {
-                                    PreviewValue("Repeating", rec.frequency.replaceFirstChar { c -> c.uppercase() })
-                                }
-                            }
-                        }
-                        reminder.holiday?.holidayDate?.let { PreviewValue("Date", it) }
-                    }
-                    PreviewBlock("Notifications") {
-                        val enabledPrefs = reminder.notificationPreferences.orEmpty().filter { it.enabled }
-                        if (enabledPrefs.isEmpty()) {
-                            Text("No active notifications", color = TextSecondary, fontSize = 14.sp)
-                        } else {
-                            enabledPrefs.forEach {
-                                val offsetStr = when (it.offsetDays) {
-                                    0 -> "Same day"
-                                    1 -> "1 day before"
-                                    7 -> "1 week before"
-                                    14 -> "2 weeks before"
-                                    else -> "${it.offsetDays} days before"
-                                }
-                                val leadStr = it.leadTime.replace('_', ' ')
-                                val timeStr = if (it.leadTime == "custom" && it.customTime.isNotBlank()) " (${it.customTime})" else ""
-                                PreviewValue(
-                                    label = it.channel.replace('_', ' ').replaceFirstChar { c -> c.uppercase() },
-                                    value = "$offsetStr · $leadStr$timeStr"
+            val reminder = state.reminder
+            if (reminder == null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    RemindMeEmptyState(
+                        iconRes = AppIcons.Notifications,
+                        message = stringResource(R.string.preview_unavailable)
+                    )
+                }
+            } else {
+                AdaptiveCenteredContainer(
+                    maxWidth = SizeTokens.maxListWidth,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = spacing.screenHorizontal, vertical = SpacingTokens.lg),
+                        verticalArrangement = Arrangement.spacedBy(spacing.sectionSpacing)
+                    ) {
+                        RemindMeCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(spacing.cardPadding),
+                                verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
+                            ) {
+                                Text(
+                                    text = reminder.name,
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                RemindMeBadgePill(
+                                    text = reminder.category.name
+                                        .replace('_', ' ')
+                                        .lowercase()
+                                        .replaceFirstChar { it.uppercase() }
                                 )
                             }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                        RemindMeSectionCard(
+                            title = stringResource(R.string.preview_details_section),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)) {
+                                reminder.notes?.takeIf { it.isNotBlank() }?.let {
+                                    PreviewKeyValueRow(
+                                        label = stringResource(R.string.person_detail_notes),
+                                        value = it
+                                    )
+                                }
+                                reminder.person?.birthdate?.let {
+                                    PreviewKeyValueRow(
+                                        label = stringResource(R.string.people_birthday_label),
+                                        value = it
+                                    )
+                                }
+                                reminder.subscription?.let { sub ->
+                                    sub.renewalDate?.let {
+                                        PreviewKeyValueRow(
+                                            label = stringResource(R.string.preview_next_renewal),
+                                            value = it
+                                        )
+                                    }
+                                    if (sub.billingAmount != null) {
+                                        PreviewKeyValueRow(
+                                            label = stringResource(R.string.preview_billing_amount),
+                                            value = "${sub.billingCurrency ?: "USD"} ${sub.billingAmount}"
+                                        )
+                                    }
+                                    sub.cycle?.let {
+                                        PreviewKeyValueRow(
+                                            label = stringResource(R.string.preview_billing_cycle),
+                                            value = it.replaceFirstChar { c -> c.uppercase() }
+                                        )
+                                    }
+                                }
+                                reminder.task?.let { task ->
+                                    task.dueAt?.let {
+                                        PreviewKeyValueRow(
+                                            label = stringResource(R.string.preview_due_date),
+                                            value = it
+                                        )
+                                    }
+                                    reminder.recurrence?.let { rec ->
+                                        if (rec.frequency != "none") {
+                                            PreviewKeyValueRow(
+                                                label = stringResource(R.string.preview_repeating),
+                                                value = rec.frequency.replaceFirstChar { c -> c.uppercase() }
+                                            )
+                                        }
+                                    }
+                                }
+                                reminder.holiday?.holidayDate?.let {
+                                    PreviewKeyValueRow(
+                                        label = stringResource(R.string.preview_date),
+                                        value = it
+                                    )
+                                }
+                            }
+                        }
 
-                    AppButton(
-                        onClick = { showDeleteConfirmation = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        surfaceColor = appSurfaceColor()
-                    ) {
-                        AppIcon(iconRes = AppIcons.Delete, color = StateDanger)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Delete reminder", color = StateDanger)
+                        RemindMeSectionCard(
+                            title = stringResource(R.string.preview_notifications_section),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            val enabledPrefs = reminder.notificationPreferences.orEmpty().filter { it.enabled }
+                            if (enabledPrefs.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.preview_no_notifications),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            } else {
+                                Column(verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)) {
+                                    enabledPrefs.forEachIndexed { idx, pref ->
+                                        if (idx > 0) {
+                                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                        }
+                                        val offsetStr = when (pref.offsetDays) {
+                                            0 -> stringResource(R.string.preview_offset_same_day)
+                                            1 -> stringResource(R.string.notif_offset_1_day)
+                                            7 -> stringResource(R.string.notif_offset_7_days)
+                                            14 -> stringResource(R.string.notif_offset_14_days)
+                                            else -> stringResource(R.string.notif_offset_fallback_days, pref.offsetDays)
+                                        }
+                                        val leadStr = pref.leadTime.replace('_', ' ')
+                                        val timeStr = if (pref.leadTime == "custom" && pref.customTime.isNotBlank()) {
+                                            " (${pref.customTime})"
+                                        } else ""
+                                        PreviewKeyValueRow(
+                                            label = pref.channel.replace('_', ' ').replaceFirstChar { c -> c.uppercase() },
+                                            value = stringResource(
+                                                R.string.preview_notification_item,
+                                                offsetStr,
+                                                leadStr,
+                                                timeStr
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        RemindMeDestructiveButton(
+                            onClick = { showDeleteConfirmation = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            RemindMeIcon(
+                                iconRes = AppIcons.Delete,
+                                contentDescription = null,
+                                size = SizeTokens.iconSm
+                            )
+                            Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                            Text(text = stringResource(R.string.delete_reminder_cta))
+                        }
+
+                        Spacer(modifier = Modifier.height(SpacingTokens.xl))
                     }
-                } ?: Text("This reminder is no longer available.", color = TextSecondary)
+                }
             }
         }
     }
 
     if (showDeleteConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirmation = false },
-            containerColor = appSurfaceColor(elevated = true),
-            title = { Text("Delete reminder?", color = TextPrimary) },
-            text = { Text("This will permanently remove this reminder and its notifications.", color = TextSecondary) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showDeleteConfirmation = false
-                    vm.deleteReminder(reminderId)
-                }) { Text("Delete", color = StateDanger) }
+        RemindMeConfirmDialog(
+            title = stringResource(R.string.delete_reminder_title),
+            message = stringResource(R.string.delete_reminder_body),
+            confirmText = stringResource(R.string.action_delete),
+            isDestructive = true,
+            iconRes = AppIcons.Delete,
+            onConfirm = {
+                showDeleteConfirmation = false
+                vm.deleteReminder(reminderId)
             },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirmation = false }) { Text("Cancel", color = TextSecondary) }
-            }
+            onDismiss = { showDeleteConfirmation = false }
         )
     }
 }
 
 @Composable
-private fun PreviewBlock(title: String, content: @Composable () -> Unit) {
-    AppCard(borderRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-            content()
-        }
-    }
-}
-
-@Composable
-private fun PreviewValue(label: String, value: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, color = TextSecondary, fontSize = 12.sp)
-        Text(value, color = TextPrimary, fontSize = 15.sp)
+private fun PreviewKeyValueRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(end = SpacingTokens.md)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }

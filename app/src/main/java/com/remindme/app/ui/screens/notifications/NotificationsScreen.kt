@@ -1,87 +1,129 @@
 package com.remindme.app.ui.screens.notifications
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.*
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
-import androidx.compose.runtime.*
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.remindme.app.ui.components.*
-import com.remindme.app.ui.theme.*
+import com.remindme.app.R
 import com.remindme.app.domain.models.OccurrenceStatus
 import com.remindme.app.domain.models.ReminderOccurrence
+import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
+import com.remindme.app.ui.components.AppIcons
+import com.remindme.app.ui.designsystem.components.RemindMeBadgePill
+import com.remindme.app.ui.designsystem.components.RemindMeEmptyState
+import com.remindme.app.ui.designsystem.components.RemindMeErrorSnackbarHost
+import com.remindme.app.ui.designsystem.components.RemindMeIcon
+import com.remindme.app.ui.designsystem.components.RemindMeInteractiveCard
+import com.remindme.app.ui.designsystem.components.RemindMePullToRefreshBox
+import com.remindme.app.ui.designsystem.components.RemindMeSkeletonList
+import com.remindme.app.ui.designsystem.components.RemindMeTextButton
+import com.remindme.app.ui.designsystem.components.RemindMeTopAppBar
+import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
+import com.remindme.app.ui.designsystem.theme.tabularNumbers
+import com.remindme.app.ui.designsystem.tokens.SizeTokens
+import com.remindme.app.ui.designsystem.tokens.SpacingTokens
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationsScreen(
     viewModel: NotificationsViewModel = viewModel(),
     onOpenReminder: (String) -> Unit,
     onBack: () -> Unit = {}
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    var selectedTab by remember { mutableStateOf(0) }
-    
-    val upcoming = viewModel.getUpcoming()
-    val missed = viewModel.getMissed()
-    val inAppUnreadCount = uiState.inAppNotifications.count { it.read_at == null }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    val spacing = RemindMeThemeTokens.spacing
+    val snackbarHostState = remember { SnackbarHostState() }
+    val retryLabel = stringResource(R.string.action_retry)
+
+    LaunchedEffect(uiState.error) {
+        val err = uiState.error ?: return@LaunchedEffect
+        val res = snackbarHostState.showSnackbar(
+            message = err,
+            actionLabel = retryLabel,
+            withDismissAction = true
+        )
+        if (res == SnackbarResult.ActionPerformed) {
+            viewModel.loadData()
+        }
+    }
+
+    val upcoming = remember(uiState.allOccurrences) { viewModel.getUpcoming() }
+    val missed = remember(uiState.allOccurrences) { viewModel.getMissed() }
+    val inAppUnreadCount = remember(uiState.inAppNotifications) {
+        uiState.inAppNotifications.count { it.read_at == null }
+    }
 
     val tabs = listOf(
-        "Upcoming (${upcoming.size})",
-        if (inAppUnreadCount > 0) "In-app ($inAppUnreadCount)" else "In-app",
-        "Missed (${missed.size})"
+        stringResource(R.string.notifications_tab_upcoming, upcoming.size),
+        if (inAppUnreadCount > 0) {
+            stringResource(R.string.notifications_tab_in_app_unread, inAppUnreadCount)
+        } else {
+            stringResource(R.string.notifications_tab_in_app)
+        },
+        stringResource(R.string.notifications_tab_missed, missed.size)
     )
 
-    AppScaffold(
-        snackbarHost = {},
-        appBar = {
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { RemindMeErrorSnackbarHost(hostState = snackbarHostState) },
+        topBar = {
             Column {
-                Row(
-                    modifier = Modifier
-                        .statusBarsPadding()
-                        .padding(top = 8.dp, start = 16.dp, end = 16.dp, bottom = 4.dp)
-                        .fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    CircledBackButton(onClick = onBack)
-                    Spacer(modifier = Modifier.width(12.dp))
-                    TopBar(
-                        title = "Notifications",
-                        statusBarsPadding = false,
-                        modifier = Modifier.weight(1f),
-                        actions = {
-                            if (selectedTab == 1 && inAppUnreadCount > 0) {
-                                TextButton(onClick = { viewModel.markAllRead() }) {
-                                    Text("Mark all read", color = Accent500)
-                                }
+                RemindMeTopAppBar(
+                    title = stringResource(R.string.nav_notifications),
+                    onBack = onBack,
+                    actions = {
+                        if (selectedTab == 1 && inAppUnreadCount > 0) {
+                            RemindMeTextButton(onClick = { viewModel.markAllRead() }) {
+                                Text(text = stringResource(R.string.notifications_mark_all_read))
                             }
                         }
-                    )
-                }
-                TabRow(
+                    }
+                )
+                PrimaryTabRow(
                     selectedTabIndex = selectedTab,
-                    containerColor = Color.Transparent,
-                    contentColor = TextPrimary,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    indicator = { tabPositions ->
-                        TabRowDefaults.SecondaryIndicator(
-                            modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                            color = Accent500
-                        )
-                    },
-                    divider = { HorizontalDivider(color = Color.Transparent) }
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.primary
                 ) {
                     tabs.forEachIndexed { index, title ->
                         Tab(
@@ -89,10 +131,9 @@ fun NotificationsScreen(
                             onClick = { selectedTab = index },
                             text = {
                                 Text(
-                                    title,
-                                    color = if (selectedTab == index) TextPrimary else TextTertiary,
-                                    fontWeight = if (selectedTab == index) FontWeight.SemiBold else FontWeight.Normal,
-                                    maxLines = 1
+                                    text = title,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         )
@@ -100,132 +141,191 @@ fun NotificationsScreen(
                 }
             }
         }
-    ) { paddingValues ->
-        Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-            AppPullToRefresh(
-                isRefreshing = uiState.isLoading,
-                onRefresh = { viewModel.loadData() }
+    ) { innerPadding ->
+        RemindMePullToRefreshBox(
+            isRefreshing = uiState.isLoading,
+            onRefresh = { viewModel.loadData() },
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            AdaptiveCenteredContainer(
+                maxWidth = SizeTokens.maxListWidth,
+                modifier = Modifier.fillMaxSize()
             ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                if (uiState.isLoading) NotificationContentSkeleton()
-                when (selectedTab) {
-                    0 -> UpcomingTab(upcoming, onOpenReminder)
-                    1 -> InAppTab(uiState.inAppNotifications, viewModel::markRead, onOpenReminder)
-                    2 -> MissedTab(missed, onOpenReminder)
+                if (uiState.isLoading && uiState.allOccurrences.isEmpty() && uiState.inAppNotifications.isEmpty()) {
+                    Box(modifier = Modifier.padding(spacing.screenHorizontal)) {
+                        RemindMeSkeletonList()
+                    }
+                } else {
+                    when (selectedTab) {
+                        0 -> UpcomingNotificationsTab(upcoming, onOpenReminder)
+                        1 -> InAppNotificationsTab(
+                            notifications = uiState.inAppNotifications,
+                            onMarkRead = viewModel::markRead,
+                            onOpenReminder = onOpenReminder
+                        )
+                        else -> MissedNotificationsTab(missed, onOpenReminder)
+                    }
                 }
-            }
             }
         }
     }
 }
 
 @Composable
-fun UpcomingTab(occurrences: List<ReminderOccurrence>, onOpenReminder: (String) -> Unit) {
+private fun UpcomingNotificationsTab(
+    occurrences: List<ReminderOccurrence>,
+    onOpenReminder: (String) -> Unit
+) {
+    val spacing = RemindMeThemeTokens.spacing
     if (occurrences.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Nothing upcoming.", color = TextSecondary)
+            RemindMeEmptyState(
+                iconRes = AppIcons.Notifications,
+                message = stringResource(R.string.notifications_upcoming_empty)
+            )
         }
-    } else {
+        return
+    }
+
+    val todayLabel = stringResource(R.string.notifications_bucket_today)
+    val tomorrowLabel = stringResource(R.string.notifications_bucket_tomorrow)
+    val threeDaysLabel = stringResource(R.string.notifications_bucket_3_days)
+    val sevenDaysLabel = stringResource(R.string.notifications_bucket_7_days)
+
+    val grouped = remember(occurrences, todayLabel, tomorrowLabel, threeDaysLabel, sevenDaysLabel) {
         val today = LocalDate.now()
         val tomorrow = today.plusDays(1)
         val day3 = today.plusDays(3)
-
-        val groups = mutableMapOf<String, MutableList<ReminderOccurrence>>()
+        val map = linkedMapOf<String, MutableList<ReminderOccurrence>>()
         occurrences.forEach { occ ->
-            val key = when {
-                occ.date == today -> "Today"
-                occ.date == tomorrow -> "Tomorrow"
-                !occ.date.isAfter(day3) -> "Next 3 days"
-                else -> "Next 7 days"
+            val bucket = when {
+                occ.date == today -> todayLabel
+                occ.date == tomorrow -> tomorrowLabel
+                !occ.date.isAfter(day3) -> threeDaysLabel
+                else -> sevenDaysLabel
             }
-            groups.getOrPut(key) { mutableListOf() }.add(occ)
+            map.getOrPut(bucket) { mutableListOf() }.add(occ)
         }
+        map
+    }
 
-        LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            modifier = Modifier.fillMaxSize()
-        ) {
-            groups.forEach { (key, list) ->
-                item {
-                    Text(
-                        text = key.uppercase(),
-                        fontSize = 11.sp,
-                        letterSpacing = 1.sp,
-                        color = TextTertiary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-                items(list) { occ ->
-                    OccurrenceTile(occ = occ, onOpenReminder = onOpenReminder)
-                }
-                item {
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            horizontal = spacing.screenHorizontal,
+            vertical = SpacingTokens.lg
+        ),
+        verticalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
+    ) {
+        grouped.forEach { (bucket, list) ->
+            item(key = "bucket-$bucket") {
+                Text(
+                    text = bucket,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = SpacingTokens.xs)
+                )
+            }
+            items(list, key = { "up-${it.item.id}-${it.date}" }) { occ ->
+                NotificationOccurrenceCard(
+                    occ = occ,
+                    isMissed = false,
+                    onOpenReminder = onOpenReminder
+                )
             }
         }
     }
 }
 
 @Composable
-fun InAppTab(
+private fun InAppNotificationsTab(
     notifications: List<InAppNotification>,
     onMarkRead: (String) -> Unit,
     onOpenReminder: (String) -> Unit
 ) {
+    val spacing = RemindMeThemeTokens.spacing
     if (notifications.isEmpty()) {
-        Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                AppIcon(iconRes = AppIcons.Notifications, contentDescription = null, modifier = Modifier.size(64.dp), tint = TextTertiary)
-                Spacer(modifier = Modifier.height(16.dp))
-                Text("No in-app notifications yet.", color = TextSecondary, fontSize = 16.sp)
-            }
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            RemindMeEmptyState(
+                illustrationRes = R.drawable.empty_notifications,
+                message = stringResource(R.string.notifications_in_app_empty)
+            )
         }
-    } else {
-        LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            modifier = Modifier.fillMaxSize()
-        ) {
-            items(notifications, key = { it.id }) { n ->
-                val isUnread = n.read_at == null
-                val created = try { Instant.parse(n.created_at) } catch (e: Exception) { Instant.now() }
-                val formatter = DateTimeFormatter.ofPattern("MMM d, HH:mm").withZone(ZoneId.systemDefault())
+        return
+    }
 
-                AppCard(
-                    borderRadius = 16.dp,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                        .clickable {
-                            n.reminder_item_id?.let { onOpenReminder(it) }
-                            if (isUnread) onMarkRead(n.id)
-                        }
+    val timestampFormatter = remember {
+        DateTimeFormatter.ofPattern("MMM d, HH:mm").withZone(ZoneId.systemDefault())
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            horizontal = spacing.screenHorizontal,
+            vertical = SpacingTokens.lg
+        ),
+        verticalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
+    ) {
+        items(notifications, key = { it.id }) { notification ->
+            val isUnread = notification.read_at == null
+            val formattedTime = remember(notification.created_at) {
+                runCatching { timestampFormatter.format(Instant.parse(notification.created_at)) }
+                    .getOrDefault(notification.created_at)
+            }
+
+            RemindMeInteractiveCard(
+                onClick = {
+                    if (isUnread) onMarkRead(notification.id)
+                    notification.reminder_item_id?.let { onOpenReminder(it) }
+                },
+                colors = CardDefaults.cardColors(
+                    containerColor = if (isUnread) {
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerLow
+                    },
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(spacing.cardPadding),
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        if (isUnread) {
-                            Box(
-                                modifier = Modifier
-                                    .padding(top = 5.dp, end = 10.dp)
-                                    .size(8.dp)
-                                    .background(Accent500, CircleShape)
-                            )
-                        } else {
-                            Spacer(modifier = Modifier.width(18.dp))
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
+                    if (isUnread) {
+                        Box(
+                            modifier = Modifier
+                                .padding(top = SpacingTokens.xs, end = SpacingTokens.md)
+                                .size(SizeTokens.statusDotSize)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = notification.title ?: stringResource(R.string.notifications_default_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = if (isUnread) FontWeight.Bold else FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (!notification.body.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(SpacingTokens.xs))
                             Text(
-                                text = n.title ?: "Reminder",
-                                fontWeight = if (isUnread) FontWeight.SemiBold else FontWeight.Medium,
-                                color = TextPrimary
+                                text = notification.body,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            if (n.body != null) {
-                                Spacer(modifier = Modifier.height(3.dp))
-                                Text(n.body, fontSize = 13.sp, color = TextSecondary)
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(formatter.format(created), fontSize = 11.sp, color = TextTertiary)
                         }
+                        Spacer(modifier = Modifier.height(SpacingTokens.xs))
+                        Text(
+                            text = formattedTime,
+                            style = MaterialTheme.typography.labelSmall.tabularNumbers(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -234,67 +334,120 @@ fun InAppTab(
 }
 
 @Composable
-fun MissedTab(occurrences: List<ReminderOccurrence>, onOpenReminder: (String) -> Unit) {
+private fun MissedNotificationsTab(
+    occurrences: List<ReminderOccurrence>,
+    onOpenReminder: (String) -> Unit
+) {
+    val spacing = RemindMeThemeTokens.spacing
     if (occurrences.isEmpty()) {
-        Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                AppIcon(iconRes = AppIcons.History, contentDescription = null, modifier = Modifier.size(64.dp), tint = TextTertiary)
-                Spacer(modifier = Modifier.height(16.dp))
-                Text("No missed reminders.", color = TextSecondary, fontSize = 16.sp)
-            }
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            RemindMeEmptyState(
+                iconRes = AppIcons.History,
+                message = stringResource(R.string.notifications_missed_empty)
+            )
         }
-    } else {
-        LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            modifier = Modifier.fillMaxSize()
-        ) {
-            items(occurrences) { occ ->
-                OccurrenceTile(occ = occ, isMissed = true, onOpenReminder = onOpenReminder)
-            }
+        return
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            horizontal = spacing.screenHorizontal,
+            vertical = SpacingTokens.lg
+        ),
+        verticalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
+    ) {
+        items(occurrences, key = { "missed-${it.item.id}-${it.date}" }) { occ ->
+            NotificationOccurrenceCard(
+                occ = occ,
+                isMissed = true,
+                onOpenReminder = onOpenReminder
+            )
         }
     }
 }
 
 @Composable
-fun OccurrenceTile(occ: ReminderOccurrence, isMissed: Boolean = false, onOpenReminder: (String) -> Unit) {
-    AppCard(
-        borderRadius = 16.dp,
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).clickable { onOpenReminder(occ.item.id) }
+private fun NotificationOccurrenceCard(
+    occ: ReminderOccurrence,
+    isMissed: Boolean,
+    onOpenReminder: (String) -> Unit
+) {
+    val spacing = RemindMeThemeTokens.spacing
+    val extended = RemindMeThemeTokens.extendedColors
+    val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM d, yyyy") }
+    val weekdayFormatter = remember { DateTimeFormatter.ofPattern("EEE") }
+
+    RemindMeInteractiveCard(
+        onClick = { onOpenReminder(occ.item.id) },
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(spacing.cardPadding),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AppCard(
-                borderRadius = 10.dp,
-                modifier = Modifier.wrapContentSize()
+            Box(
+                modifier = Modifier
+                    .size(SizeTokens.avatarSm)
+                    .clip(CircleShape)
+                    .background(
+                        if (isMissed) extended.warningContainer
+                        else MaterialTheme.colorScheme.primaryContainer
+                    ),
+                contentAlignment = Alignment.Center
             ) {
-                Box(modifier = Modifier.padding(8.dp)) {
-                    AppIcon(
-                        iconRes = if (isMissed) AppIcons.Warning else AppIcons.Notifications,
-                        size = 18.dp,
-                        color = if (isMissed) StateWarning else Accent500
-                    )
-                }
+                RemindMeIcon(
+                    iconRes = if (isMissed) AppIcons.Warning else AppIcons.Notifications,
+                    contentDescription = null,
+                    tint = if (isMissed) {
+                        extended.onWarningContainer
+                    } else {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    },
+                    size = SizeTokens.iconSm
+                )
             }
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(SpacingTokens.md))
             Column(modifier = Modifier.weight(1f)) {
-                Text(occ.item.name, fontWeight = FontWeight.SemiBold, color = TextPrimary)
-                Spacer(modifier = Modifier.height(3.dp))
-                val formatter = DateTimeFormatter.ofPattern("MMM d, yyyy")
-                Text("${occ.item.category} · ${occ.date.format(formatter)}", fontSize = 12.sp, color = TextSecondary)
+                Text(
+                    text = occ.item.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(SpacingTokens.xxs))
+                val cat = occ.item.category.name.lowercase().replace("_", " ")
+                    .replaceFirstChar { it.uppercase() }
+                Text(
+                    text = stringResource(
+                        R.string.notifications_item_sub,
+                        cat,
+                        occ.date.format(dateFormatter)
+                    ),
+                    style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             if (!isMissed && occ.status == OccurrenceStatus.TODAY) {
-                AppCard(
-                    borderRadius = 20.dp,
-                    modifier = Modifier.wrapContentSize()
-                ) {
-                    Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
-                        Text("TODAY", fontSize = 10.sp, color = Accent400, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
-                    }
-                }
+                RemindMeBadgePill(
+                    text = stringResource(R.string.notifications_today_badge),
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
             } else if (!isMissed) {
-                Text(occ.date.format(DateTimeFormatter.ofPattern("EEE")), fontSize = 12.sp, color = TextTertiary, fontWeight = FontWeight.Medium)
+                Text(
+                    text = occ.date.format(weekdayFormatter),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

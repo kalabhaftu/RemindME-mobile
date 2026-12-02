@@ -257,11 +257,32 @@ fun MainNavigation(
             entry<AddPerson> {
                 AddPersonScreen(onBack = { popBack() })
             }
+            entry<AddPersonFromTemplate> { key ->
+                AddPersonScreen(
+                    initialName = key.initialName,
+                    initialNotes = key.initialNotes,
+                    onBack = { popBack() }
+                )
+            }
             entry<AddSubscription> {
                 AddSubscriptionScreen(onBack = { popBack() })
             }
+            entry<AddSubscriptionFromTemplate> { key ->
+                AddSubscriptionScreen(
+                    initialName = key.initialName,
+                    initialNotes = key.initialNotes,
+                    onBack = { popBack() }
+                )
+            }
             entry<AddTask> {
                 AddTaskScreen(onBack = { popBack() })
+            }
+            entry<AddTaskFromTemplate> { key ->
+                AddTaskScreen(
+                    initialName = key.initialName,
+                    initialNotes = key.initialNotes,
+                    onBack = { popBack() }
+                )
             }
             entry<EditPerson>(
                 metadata = ListDetailSceneStrategy.detailPane(sceneKey = "main")
@@ -353,11 +374,13 @@ fun MainNavigation(
             }
             entry<Templates> {
                 TemplatesScreen(
-                    onApplyTemplate = { category ->
-                        when (category.lowercase()) {
-                            "person" -> backStack.add(AddPerson)
-                            "subscription" -> backStack.add(AddSubscription)
-                            else -> backStack.add(AddTask)
+                    onApplyTemplate = { template ->
+                        val name = template.name
+                        val notes = template.notes_template.orEmpty()
+                        when (template.category.lowercase()) {
+                            "person" -> backStack.add(AddPersonFromTemplate(name, notes))
+                            "subscription" -> backStack.add(AddSubscriptionFromTemplate(name, notes))
+                            else -> backStack.add(AddTaskFromTemplate(name, notes))
                         }
                     },
                     onBack = { popBack() }

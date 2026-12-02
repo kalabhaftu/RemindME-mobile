@@ -202,10 +202,20 @@
     <string name="field_billing_cycle">Billing Cycle</string>
     <string name="dialog_select_cycle">Select billing cycle</string>
 
+    <string name="field_cycle_weekly">Weekly</string>
+    <string name="field_cycle_monthly">Monthly</string>
+    <string name="field_cycle_yearly">Yearly</string>
+
     <string name="add_task_title">Add Task</string>
     <string name="edit_task_title">Edit Task</string>
     <string name="field_task_name">Task name *</string>
     <string name="field_task_icon">Icon</string>
+    <string name="task_icon_trash">Take out trash</string>
+    <string name="task_icon_water">Drink water</string>
+    <string name="task_icon_exercise">Exercise</string>
+    <string name="task_icon_study">Study</string>
+    <string name="task_icon_rent">Pay rent / bills</string>
+    <string name="task_icon_medication">Medication</string>
     <string name="field_due_datetime">Due Date &amp; Time *</string>
     <string name="field_due_datetime_placeholder">Select date and time</string>
 
@@ -225,6 +235,10 @@
     <string name="preview_due_date">Due Date</string>
     <string name="preview_repeating">Repeating</string>
     <string name="preview_date">Date</string>
+    <string name="preview_default_title">Reminder</string>
+    <string name="preview_repeating_suffix">%1$s</string>
+    <string name="preview_offset_same_day">Same day</string>
+    <string name="preview_notification_item">%1$s · %2$s%3$s</string>
 
     <!-- Notification Prefs Form -->
     <string name="notif_prefs_section_title">Notification preferences</string>
@@ -276,6 +290,12 @@
     <string name="templates_category_label">Category</string>
     <string name="templates_notes_placeholder">Add default notes…</string>
     <string name="templates_add_cd">Create template</string>
+    <string name="template_cat_task">Task</string>
+    <string name="template_cat_person">Person</string>
+    <string name="template_cat_subscription">Subscription</string>
+    <string name="template_cat_holiday">Event</string>
+    <string name="template_subtitle_format">%1$s · %2$s</string>
+    <string name="template_recurrence_none">none</string>
 
     <!-- Notifications Center & Help -->
     <string name="notifications_tab_upcoming">Upcoming (%1$d)</string>
@@ -287,6 +307,46 @@
     <string name="notifications_in_app_empty">No in-app notifications yet.</string>
     <string name="notifications_missed_empty">No missed reminders.</string>
     <string name="notifications_today_badge">TODAY</string>
+    <string name="notifications_bucket_today">Today</string>
+    <string name="notifications_bucket_tomorrow">Tomorrow</string>
+    <string name="notifications_bucket_3_days">Next 3 days</string>
+    <string name="notifications_bucket_7_days">Next 7 days</string>
+    <string name="notifications_default_title">Reminder</string>
+    <string name="notifications_item_sub">%1$s · %2$s</string>
+
+    <!-- Notification Guide Cards -->
+    <string name="help_section_timing">Event Time vs. Notification Time</string>
+    <string name="help_event_time_title">Event Date &amp; Time (Date Picker)</string>
+    <string name="help_event_time_desc">Defines when the event itself occurs or when the task is due. For all-day events like Birthdays and Subscription renewals, only the calendar date is selected.</string>
+    <string name="help_prefs_title">Notification Preferences (When Alerts Fire)</string>
+    <string name="help_prefs_desc">Controls when and how RemindME alerts you relative to the event date. Configure separate lead times and offsets for Push, Telegram, Email, and In-App alerts.</string>
+    <string name="help_section_delivery">Delivery Times</string>
+    <string name="help_at_time_title">At time of event</string>
+    <string name="help_at_time_desc">Fires at 12:00 PM for all-day events, or at the exact event time for timed tasks.</string>
+    <string name="help_morning_title">Morning of</string>
+    <string name="help_morning_desc">Fires at 09:00 AM in your timezone on the target date.</string>
+    <string name="help_noon_title">Noon of</string>
+    <string name="help_noon_desc">Fires at 12:00 PM in your timezone on the target date.</string>
+    <string name="help_evening_title">Evening of</string>
+    <string name="help_evening_desc">Fires at 6:00 PM in your timezone on the target date.</string>
+    <string name="help_custom_title">Custom</string>
+    <string name="help_custom_desc">Fires at any exact hour and minute you choose (e.g., 3:30 PM).</string>
+    <string name="help_section_offsets">Advance Notice (Offsets)</string>
+    <string name="help_offset_same_title">Same day</string>
+    <string name="help_offset_same_desc">Alerts you on the day of the event at your chosen notification time.</string>
+    <string name="help_offset_1_title">1 day before</string>
+    <string name="help_offset_1_desc">Alerts you 1 day prior so you have time to prepare.</string>
+    <string name="help_offset_3_title">3 days before</string>
+    <string name="help_offset_3_desc">Alerts you 3 days prior to the event date.</string>
+    <string name="help_offset_7_title">1 week before</string>
+    <string name="help_offset_7_desc">Alerts you 7 days in advance for early planning.</string>
+    <string name="help_section_channels">Delivery Channels</string>
+    <string name="help_channel_push_title">In-App &amp; Push</string>
+    <string name="help_channel_push_desc">Instant native notifications delivered directly to your Android device with quick actions.</string>
+    <string name="help_channel_telegram_title">Telegram</string>
+    <string name="help_channel_telegram_desc">Direct messages sent to your Telegram chat via the RemindME bot.</string>
+    <string name="help_channel_email_title">Email</string>
+    <string name="help_channel_email_desc">Full reminder summaries delivered directly to your email inbox.</string>
 
     <!-- Settings -->
     <string name="settings_appearance_title">Appearance &amp; Personalization</string>
