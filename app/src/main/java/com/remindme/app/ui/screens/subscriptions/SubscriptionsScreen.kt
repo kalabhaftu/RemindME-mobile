@@ -1,209 +1,244 @@
 package com.remindme.app.ui.screens.subscriptions
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.remindme.app.domain.models.ReminderItem
-import com.remindme.app.ui.components.EmptyState
-import com.remindme.app.ui.components.AppCard
-import com.remindme.app.ui.components.AppIcon
-import com.remindme.app.ui.components.Spinner
-import com.remindme.app.ui.components.SwipeDeleteBackground
-import com.remindme.app.ui.components.AppPullToRefresh
-import com.remindme.app.ui.components.AppRetrySnackbar
-import com.remindme.app.ui.components.ReminderListContentSkeleton
-import com.remindme.app.ui.components.ResilientBrandImage
-import com.remindme.app.ui.theme.*
 import com.remindme.app.R
+import com.remindme.app.domain.models.ReminderItem
+import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
+import com.remindme.app.ui.adaptive.rememberRemindMeAdaptiveLayout
+import com.remindme.app.ui.designsystem.components.BrandLogoImage
+import com.remindme.app.ui.designsystem.components.RemindMeBadgePill
+import com.remindme.app.ui.designsystem.components.RemindMeEmptyState
+import com.remindme.app.ui.designsystem.components.RemindMeErrorSnackbarHost
+import com.remindme.app.ui.designsystem.components.RemindMeInteractiveCard
+import com.remindme.app.ui.designsystem.components.RemindMePullToRefreshBox
+import com.remindme.app.ui.designsystem.components.RemindMeSkeletonList
+import com.remindme.app.ui.designsystem.components.RemindMeSwipeToDeleteItem
+import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
+import com.remindme.app.ui.designsystem.tokens.SizeTokens
+import com.remindme.app.ui.designsystem.tokens.SpacingTokens
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
 import java.time.temporal.ChronoUnit
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SubscriptionsScreen(
     viewModel: SubscriptionsViewModel = viewModel(),
     onNavigateToPreview: (String) -> Unit = {}
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val subscriptions by viewModel.sortedSubscriptions.collectAsState()
-    val haptic = LocalHapticFeedback.current
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val subscriptions by viewModel.sortedSubscriptions.collectAsStateWithLifecycle()
+    val adaptive = rememberRemindMeAdaptiveLayout()
+    val spacing = RemindMeThemeTokens.spacing
+    val snackbarHostState = remember { SnackbarHostState() }
+    val retryLabel = stringResource(R.string.action_retry)
 
-    Box(modifier = Modifier.fillMaxSize()) {
-    AppPullToRefresh(
-        isRefreshing = uiState.isLoading,
-        onRefresh = { viewModel.fetchSubscriptions() }
-    ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 140.dp, bottom = 120.dp, start = 16.dp, end = 16.dp)
-    ) {
-        if (uiState.isLoading && subscriptions.isEmpty()) item { ReminderListContentSkeleton() }
-        if (subscriptions.isEmpty() && !uiState.isLoading) {
-            item {
-                Box(modifier = Modifier.padding(top = 120.dp)) {
-                    EmptyState(
-                        iconRes = R.drawable.empty_subscriptions,
-                        message = "No subscriptions yet. Tap + to add one."
-                    )
-                }
-            }
-        } else {
-            items(subscriptions, key = { it.id }) { sub ->
-                val dismissState = rememberSwipeToDismissBoxState(
-                    confirmValueChange = { value ->
-                        if (value == SwipeToDismissBoxValue.EndToStart) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            viewModel.deleteSubscription(sub.id)
-                            true
-                        } else {
-                            false
-                        }
-                    }
-                )
-                val isSwiping = dismissState.currentValue != SwipeToDismissBoxValue.Settled ||
-                    dismissState.targetValue != SwipeToDismissBoxValue.Settled
-
-                SwipeToDismissBox(
-                    state = dismissState,
-                    enableDismissFromStartToEnd = false,
-                    backgroundContent = {
-                        SwipeDeleteBackground(
-                            dismissState = dismissState,
-                            cornerRadius = 16.dp,
-                            bottomPadding = 10.dp,
-                            endPadding = 20.dp
-                        )
-                    },
-                    content = {
-                        SubscriptionRow(item = sub, onClick = { onNavigateToPreview(sub.id) })
-                    }
-                )
-            }
+    LaunchedEffect(uiState.error) {
+        val err = uiState.error ?: return@LaunchedEffect
+        val res = snackbarHostState.showSnackbar(
+            message = err,
+            actionLabel = retryLabel,
+            withDismissAction = true
+        )
+        if (res == SnackbarResult.ActionPerformed) {
+            viewModel.fetchSubscriptions()
         }
     }
-    }
-    AppRetrySnackbar(
-        error = uiState.error,
-        onRetry = { viewModel.fetchSubscriptions() }
-    )
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        RemindMePullToRefreshBox(
+            isRefreshing = uiState.isLoading,
+            onRefresh = { viewModel.fetchSubscriptions() }
+        ) {
+            AdaptiveCenteredContainer(
+                maxWidth = if (adaptive.listGridColumns > 1) {
+                    SizeTokens.maxDashboardWidth
+                } else {
+                    SizeTokens.maxListWidth
+                },
+                modifier = Modifier.fillMaxSize()
+            ) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(adaptive.listGridColumns),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = spacing.screenHorizontal,
+                        end = spacing.screenHorizontal,
+                        top = SpacingTokens.lg,
+                        bottom = spacing.listBottomPadding
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.itemSpacing),
+                    verticalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
+                ) {
+                    if (uiState.isLoading && subscriptions.isEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "subs_loading") {
+                            RemindMeSkeletonList()
+                        }
+                    } else if (subscriptions.isEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "subs_empty") {
+                            RemindMeEmptyState(
+                                illustrationRes = R.drawable.empty_subscriptions,
+                                message = stringResource(R.string.subscriptions_empty)
+                            )
+                        }
+                    } else {
+                        items(subscriptions, key = { it.id }) { sub ->
+                            RemindMeSwipeToDeleteItem(
+                                onDelete = { viewModel.deleteSubscription(sub.id) }
+                            ) {
+                                SubscriptionRowCard(
+                                    item = sub,
+                                    onClick = { onNavigateToPreview(sub.id) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        RemindMeErrorSnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = spacing.screenHorizontal, vertical = SpacingTokens.lg)
+        )
     }
 }
 
 @Composable
-fun SubscriptionRow(item: ReminderItem, onClick: () -> Unit) {
+private fun SubscriptionRowCard(
+    item: ReminderItem,
+    onClick: () -> Unit
+) {
     val sub = item.subscription
     val renewalStr = sub?.renewalDate
     val logo = sub?.logoUrl
     val amount = sub?.billingAmount?.toString()
     val currency = sub?.billingCurrency ?: "USD"
     val cycle = sub?.cycle ?: "monthly"
-    
-    fun daysUntil(rdStr: String?): Int {
-        if (rdStr.isNullOrBlank()) return 0
-        return try {
-            val rd = LocalDate.parse(rdStr)
+    val spacing = RemindMeThemeTokens.spacing
+    val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM d") }
+
+    val days = remember(renewalStr) {
+        if (renewalStr.isNullOrBlank()) 0
+        else runCatching {
+            val rd = LocalDate.parse(renewalStr.take(10))
             val today = LocalDate.now()
             var next = LocalDate.of(today.year, rd.monthValue, rd.dayOfMonth)
             if (next.isBefore(today)) {
                 next = LocalDate.of(today.year + 1, rd.monthValue, rd.dayOfMonth)
             }
             ChronoUnit.DAYS.between(today, next).toInt()
-        } catch (e: DateTimeParseException) {
-            0
+        }.getOrDefault(0)
+    }
+
+    val renewalDateLabel = remember(renewalStr) {
+        renewalStr?.takeIf { it.isNotBlank() }?.let { raw ->
+            runCatching { LocalDate.parse(raw.take(10)).format(dateFormatter) }.getOrNull()
+        }
+    }
+    val renewsText = renewalDateLabel?.let { stringResource(R.string.subscriptions_renews_prefix, it) }
+
+    val subtitle = buildString {
+        if (renewsText != null) {
+            append(renewsText)
+            append(" · ")
+        }
+        append(cycle.replaceFirstChar { it.uppercaseChar() })
+        if (amount != null) {
+            append(" · ")
+            append(currency)
+            append(" ")
+            append(amount)
         }
     }
 
-    val days = daysUntil(renewalStr)
-
-    AppCard(
-        borderRadius = 16.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 10.dp)
-            .clickable { onClick() }
+    RemindMeInteractiveCard(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(spacing.cardPadding),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-            ) {
-                ResilientBrandImage(name = item.name, imageUrl = logo, modifier = Modifier.fillMaxSize())
-            }
-            
-            Spacer(modifier = Modifier.width(12.dp))
-            
+            BrandLogoImage(
+                name = item.name,
+                imageUrl = logo,
+                size = SizeTokens.brandImageSize
+            )
+
+            Spacer(modifier = Modifier.width(SpacingTokens.md))
+
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.name,
-                    color = TextPrimary,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                
-                val subtitle = buildString {
-                    if (!renewalStr.isNullOrBlank()) {
-                        try {
-                            val rd = LocalDate.parse(renewalStr)
-                            val formatter = DateTimeFormatter.ofPattern("MMM d")
-                            append("Renews ${rd.format(formatter)} · ")
-                        } catch (e: Exception) {}
-                    }
-                    append(cycle)
-                    if (amount != null) {
-                        append(" · $currency $amount")
-                    }
-                }
-                
+                Spacer(modifier = Modifier.height(SpacingTokens.xxs))
                 Text(
                     text = subtitle,
-                    color = TextSecondary,
-                    fontSize = 12.sp
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            
-            Spacer(modifier = Modifier.width(8.dp))
-            
-            Box(
-                modifier = Modifier
-                    .wrapContentSize()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(BgSurface3)
-            ) {
-                Text(
-                    text = "$days d",
-                    color = TextPrimary,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                )
-            }
+
+            Spacer(modifier = Modifier.width(SpacingTokens.sm))
+
+            RemindMeBadgePill(
+                text = stringResource(R.string.subscriptions_days_short, days),
+                containerColor = if (days <= 7) {
+                    MaterialTheme.colorScheme.tertiaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
+                contentColor = if (days <= 7) {
+                    MaterialTheme.colorScheme.onTertiaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
         }
     }
 }

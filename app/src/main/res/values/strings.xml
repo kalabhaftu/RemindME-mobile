@@ -142,6 +142,17 @@
     <string name="person_detail_relationship">Relationship</string>
     <string name="person_detail_gender">Gender</string>
     <string name="person_detail_notes">Notes</string>
+    <string name="person_detail_title">Person</string>
+    <string name="person_avatar_cd">%1$s photo</string>
+    <string name="person_unavailable">This person is no longer available.</string>
+    <string name="gender_male">Male</string>
+    <string name="gender_female">Female</string>
+    <string name="gender_unspecified">Not specified</string>
+    <string name="rel_family">Family</string>
+    <string name="rel_partner">Partner</string>
+    <string name="rel_friend">Friend</string>
+    <string name="rel_colleague">Colleague</string>
+    <string name="rel_other">Other</string>
     <string name="person_delete_title">Delete %1$s?</string>
     <string name="person_delete_body">Are you sure you want to remove this person and their birthday reminders?</string>
 
@@ -158,6 +169,7 @@
     <string name="holidays_active_section">Active holiday reminders</string>
     <string name="holidays_country_label">Country</string>
     <string name="holidays_select_country">Select Country</string>
+    <string name="holidays_search_country">Search countries…</string>
     <string name="holidays_public_section">Public Holidays</string>
     <string name="holidays_empty">No holidays found for this country.</string>
     <string name="holidays_subscribed">Subscribed</string>

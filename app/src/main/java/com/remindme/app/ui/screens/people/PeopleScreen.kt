@@ -1,278 +1,314 @@
 package com.remindme.app.ui.screens.people
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
 import com.remindme.app.R
 import com.remindme.app.domain.models.ReminderItem
-import com.remindme.app.ui.components.EmptyState
-import com.remindme.app.ui.components.*
-import com.remindme.app.ui.components.AppRetrySnackbar
-import com.remindme.app.ui.theme.*
-import com.remindme.app.ui.screens.people.PeopleSort
-import com.remindme.app.ui.screens.people.PeopleViewModel
-import com.remindme.app.utils.AppConstants
+import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
+import com.remindme.app.ui.adaptive.rememberRemindMeAdaptiveLayout
+import com.remindme.app.ui.components.AppIcons
+import com.remindme.app.ui.designsystem.components.PersonAvatar
+import com.remindme.app.ui.designsystem.components.RemindMeBadgePill
+import com.remindme.app.ui.designsystem.components.RemindMeEmptyState
+import com.remindme.app.ui.designsystem.components.RemindMeErrorSnackbarHost
+import com.remindme.app.ui.designsystem.components.RemindMeFilterChipRow
+import com.remindme.app.ui.designsystem.components.RemindMeIcon
+import com.remindme.app.ui.designsystem.components.RemindMeIconButton
+import com.remindme.app.ui.designsystem.components.RemindMeInteractiveCard
+import com.remindme.app.ui.designsystem.components.RemindMePullToRefreshBox
+import com.remindme.app.ui.designsystem.components.RemindMeSkeletonList
+import com.remindme.app.ui.designsystem.components.RemindMeSwipeToDeleteItem
+import com.remindme.app.ui.designsystem.components.RemindMeTextField
+import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
+import com.remindme.app.ui.designsystem.theme.tabularNumbers
+import com.remindme.app.ui.designsystem.tokens.SizeTokens
+import com.remindme.app.ui.designsystem.tokens.SpacingTokens
 import com.remindme.app.utils.ComputedFields
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
-import androidx.compose.ui.layout.ContentScale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PeopleScreen(
     viewModel: PeopleViewModel = viewModel(),
     onNavigateToDetail: (String) -> Unit = {}
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val people by viewModel.filteredPeople.collectAsState()
-    val haptic = LocalHapticFeedback.current
-    val scope = rememberCoroutineScope()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val people by viewModel.filteredPeople.collectAsStateWithLifecycle()
+    val adaptive = rememberRemindMeAdaptiveLayout()
+    val spacing = RemindMeThemeTokens.spacing
+    val snackbarHostState = remember { SnackbarHostState() }
+    val retryLabel = stringResource(R.string.action_retry)
+
+    LaunchedEffect(uiState.error) {
+        val err = uiState.error ?: return@LaunchedEffect
+        val res = snackbarHostState.showSnackbar(
+            message = err,
+            actionLabel = retryLabel,
+            withDismissAction = true
+        )
+        if (res == SnackbarResult.ActionPerformed) {
+            viewModel.fetchPeople()
+        }
+    }
+
+    val closestLabel = stringResource(R.string.people_sort_closest)
+    val azLabel = stringResource(R.string.people_sort_az)
+    val ageLabel = stringResource(R.string.people_sort_age)
+    val recentLabel = stringResource(R.string.people_sort_recent)
 
     Box(modifier = Modifier.fillMaxSize()) {
-    AppPullToRefresh(
-        isRefreshing = uiState.isLoading,
-        onRefresh = { viewModel.fetchPeople() }
-    ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 140.dp, bottom = 120.dp, start = 16.dp, end = 16.dp)
-    ) {
-        item {
-            Spacer(modifier = Modifier.height(4.dp))
-            AppTextField(
-                value = uiState.searchQuery,
-                onValueChange = viewModel::updateSearchQuery,
-                placeholder = "Search people...",
-                prefixIcon = { AppIcon(iconRes = AppIcons.Search, tint = TextSecondary, size = 20.dp) },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+        RemindMePullToRefreshBox(
+            isRefreshing = uiState.isLoading,
+            onRefresh = { viewModel.fetchPeople() }
+        ) {
+            AdaptiveCenteredContainer(
+                maxWidth = if (adaptive.listGridColumns > 1) {
+                    SizeTokens.maxDashboardWidth
+                } else {
+                    SizeTokens.maxListWidth
+                },
+                modifier = Modifier.fillMaxSize()
             ) {
-                FilterChip(
-                    label = "Closest",
-                    selected = uiState.sort == PeopleSort.DAYS_ASC,
-                    onSelected = { viewModel.updateSort(PeopleSort.DAYS_ASC) }
-                )
-                FilterChip(
-                    label = "A–Z",
-                    selected = uiState.sort == PeopleSort.NAME_ASC,
-                    onSelected = { viewModel.updateSort(PeopleSort.NAME_ASC) }
-                )
-                FilterChip(
-                    label = "Age",
-                    selected = uiState.sort == PeopleSort.AGE_DESC,
-                    onSelected = { viewModel.updateSort(PeopleSort.AGE_DESC) }
-                )
-                FilterChip(
-                    label = "Recent",
-                    selected = uiState.sort == PeopleSort.RECENT,
-                    onSelected = { viewModel.updateSort(PeopleSort.RECENT) }
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-        }
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(adaptive.listGridColumns),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = spacing.screenHorizontal,
+                        end = spacing.screenHorizontal,
+                        top = SpacingTokens.lg,
+                        bottom = spacing.listBottomPadding
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.itemSpacing),
+                    verticalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
+                ) {
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "people_controls") {
+                        Column(verticalArrangement = Arrangement.spacedBy(SpacingTokens.md)) {
+                            RemindMeTextField(
+                                value = uiState.searchQuery,
+                                onValueChange = viewModel::updateSearchQuery,
+                                placeholder = stringResource(R.string.people_search_placeholder),
+                                leadingIcon = {
+                                    RemindMeIcon(
+                                        iconRes = AppIcons.Search,
+                                        contentDescription = null,
+                                        size = SizeTokens.iconSm
+                                    )
+                                },
+                                trailingIcon = if (uiState.searchQuery.isNotEmpty()) {
+                                    {
+                                        RemindMeIconButton(
+                                            onClick = { viewModel.updateSearchQuery("") },
+                                            iconRes = AppIcons.Close,
+                                            contentDescription = stringResource(R.string.action_close)
+                                        )
+                                    }
+                                } else null
+                            )
 
-        if (uiState.isLoading && people.isEmpty()) {
-            item {
-                PeopleContentSkeleton()
-            }
-        } else if (people.isEmpty()) {
-            item {
-                Box(modifier = Modifier.padding(32.dp)) {
-                    EmptyState(
-                        iconRes = R.drawable.empty_people,
-                        message = "No people yet. Tap + to add someone."
-                    )
-                }
-            }
-        } else {
-            items(items = people, key = { it.id }) { person ->
-                val dismissState = rememberSwipeToDismissBoxState(
-                    confirmValueChange = { value ->
-                        if (value == SwipeToDismissBoxValue.EndToStart) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            viewModel.deletePerson(person.id)
-                            true
-                        } else {
-                            false
+                            RemindMeFilterChipRow(
+                                options = PeopleSort.entries,
+                                selectedOption = uiState.sort,
+                                labelProvider = { sort ->
+                                    when (sort) {
+                                        PeopleSort.DAYS_ASC -> closestLabel
+                                        PeopleSort.NAME_ASC -> azLabel
+                                        PeopleSort.AGE_DESC -> ageLabel
+                                        PeopleSort.RECENT -> recentLabel
+                                    }
+                                },
+                                onSelect = viewModel::updateSort
+                            )
                         }
                     }
-                )
-                SwipeToDismissBox(
-                    state = dismissState,
-                    enableDismissFromStartToEnd = false,
-                    backgroundContent = {
-                        SwipeDeleteBackground(
-                            dismissState = dismissState,
-                            cornerRadius = 16.dp,
-                            bottomPadding = 8.dp,
-                            endPadding = 20.dp
-                        )
-                    },
-                    content = {
-                        PersonRow(person = person, onClick = { onNavigateToDetail(person.id) })
+
+                    if (uiState.isLoading && people.isEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "people_loading") {
+                            RemindMeSkeletonList()
+                        }
+                    } else if (people.isEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "people_empty") {
+                            RemindMeEmptyState(
+                                illustrationRes = R.drawable.empty_people,
+                                message = stringResource(R.string.people_empty)
+                            )
+                        }
+                    } else {
+                        items(items = people, key = { it.id }) { person ->
+                            RemindMeSwipeToDeleteItem(
+                                onDelete = { viewModel.deletePerson(person.id) }
+                            ) {
+                                PersonCard(
+                                    person = person,
+                                    onClick = { onNavigateToDetail(person.id) }
+                                )
+                            }
+                        }
                     }
-                )
+                }
             }
         }
-    }
-    }
-    AppRetrySnackbar(
-        error = uiState.error,
-        onRetry = { viewModel.fetchPeople() }
-    )
+
+        RemindMeErrorSnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = spacing.screenHorizontal, vertical = SpacingTokens.lg)
+        )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PersonRow(person: ReminderItem, onClick: () -> Unit) {
-    val bdStr = person.person?.birthdate
-    val birthdate = bdStr?.takeIf { it.isNotBlank() }?.let {
-        try { LocalDate.parse(it.substring(0, 10)) } catch (e: Exception) { null }
+private fun PersonCard(
+    person: ReminderItem,
+    onClick: () -> Unit
+) {
+    val spacing = RemindMeThemeTokens.spacing
+    val birthdate = remember(person.person?.birthdate) {
+        person.person?.birthdate?.takeIf { it.isNotBlank() }?.let { raw ->
+            runCatching { LocalDate.parse(raw.take(10)) }.getOrNull()
+        }
     }
-    val age = birthdate?.let { ComputedFields.calculateAge(it) } ?: 0
-    val days = birthdate?.let { ComputedFields.calculateDaysToBirthday(it) } ?: 9999
-    val zodiac = birthdate?.let { ComputedFields.getZodiacSign(it) } ?: "Unknown"
-    val relationship = person.person?.relationship ?: "other"
-    val relPair = AppConstants.RELATIONSHIP_LABELS[relationship]
+    val age = remember(birthdate) { birthdate?.let { ComputedFields.calculateAge(it) } }
+    val days = remember(birthdate) { birthdate?.let { ComputedFields.calculateDaysToBirthday(it) } }
+    val zodiac = remember(birthdate) { birthdate?.let { ComputedFields.getZodiacSign(it) } }
+    val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM d, yyyy") }
 
-    AppCard(
-        borderRadius = 16.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 8.dp)
-            .clickable { onClick() }
+    val customRel = person.person?.customRelationship
+    val relationshipLabel = if (!customRel.isNullOrBlank()) {
+        customRel
+    } else {
+        localizedRelationshipLabel(person.person?.relationship ?: "other")
+    }
+
+    RemindMeInteractiveCard(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp)
+                .padding(spacing.cardPadding)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    PersonAvatar(person.name, person.person?.avatarUrl)
-                    Column(modifier = Modifier.padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(person.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(relPair?.first ?: "Other", color = TextSecondary, fontSize = 12.sp)
-                    }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PersonAvatar(
+                    name = person.name,
+                    avatarUrl = person.person?.avatarUrl,
+                    size = SizeTokens.avatarSm
+                )
+                Spacer(modifier = Modifier.width(SpacingTokens.md))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = person.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = relationshipLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-                Box {
-                    Box(
-                        modifier = Modifier
-                            .wrapContentSize()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Accent500.copy(alpha = 0.16f))
-                    ) {
-                        Text(
-                            text = if (birthdate != null) "$days days" else "No date",
-                            color = Accent400,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)
-                        )
-                    }
+                Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                val countdownText = if (days != null) {
+                    stringResource(R.string.people_days_count, days)
+                } else {
+                    stringResource(R.string.people_no_date)
                 }
+                RemindMeBadgePill(
+                    text = countdownText,
+                    containerColor = if (days != null && days <= 7) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    },
+                    contentColor = if (days != null && days <= 7) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    }
+                )
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            
-            @OptIn(ExperimentalLayoutApi::class)
+
+            Spacer(modifier = Modifier.height(SpacingTokens.md))
+
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(SpacingTokens.xs),
+                verticalArrangement = Arrangement.spacedBy(SpacingTokens.xs)
             ) {
                 if (birthdate != null) {
-                    val formatter = DateTimeFormatter.ofPattern("MMM d, yyyy")
-                    Pill(birthdate.format(formatter))
-                    Pill("Age $age")
-                    Pill(zodiac)
+                    PersonInfoChip(text = birthdate.format(dateFormatter))
+                    if (age != null) {
+                        PersonInfoChip(text = stringResource(R.string.people_age_format, age))
+                    }
+                    if (!zodiac.isNullOrBlank()) {
+                        PersonInfoChip(text = zodiac)
+                    }
                 } else {
-                    Pill("No birthdate")
+                    PersonInfoChip(text = stringResource(R.string.people_no_birthdate))
                 }
             }
-
-            Spacer(modifier = Modifier.height(6.dp))
-            
         }
     }
 }
 
 @Composable
-private fun PersonAvatar(name: String, avatarUrl: String?) {
-    var failed by androidx.compose.runtime.remember(avatarUrl) { mutableStateOf(false) }
-    Box(
-        modifier = Modifier
-            .size(32.dp)
-            .clip(CircleShape)
-            .background(Accent500.copy(alpha = 0.18f)),
-        contentAlignment = Alignment.Center
-    ) {
-        if (!avatarUrl.isNullOrBlank() && !failed) {
-            AsyncImage(
-                model = avatarUrl,
-                contentDescription = "$name avatar",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-                onError = { failed = true }
-            )
-        } else {
-            Text(
-                text = name.trim().split(Regex("\\s+")).take(2).mapNotNull { it.firstOrNull() }.joinToString("").uppercase(),
-                color = Accent400,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
+private fun PersonInfoChip(text: String) {
+    RemindMeBadgePill(
+        text = text,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @Composable
-fun Pill(text: String) {
-    Box(
-        modifier = Modifier
-            .wrapContentSize()
-            .clip(RoundedCornerShape(8.dp))
-            .background(BgSurface3)
-    ) {
-        Text(
-            text = text,
-            color = TextPrimary,
-            fontSize = 11.sp,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-        )
-    }
+internal fun localizedRelationshipLabel(key: String): String = when (key) {
+    "family" -> stringResource(R.string.rel_family)
+    "partner" -> stringResource(R.string.rel_partner)
+    "friend" -> stringResource(R.string.rel_friend)
+    "colleague" -> stringResource(R.string.rel_colleague)
+    else -> stringResource(R.string.rel_other)
 }

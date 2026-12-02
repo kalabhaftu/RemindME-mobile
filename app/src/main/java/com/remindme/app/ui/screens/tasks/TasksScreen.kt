@@ -1,208 +1,252 @@
 package com.remindme.app.ui.screens.tasks
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.remindme.app.R
 import com.remindme.app.domain.models.ReminderItem
-import com.remindme.app.ui.components.EmptyState
-import com.remindme.app.ui.components.AppCard
-import com.remindme.app.ui.components.AppIcon
+import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
+import com.remindme.app.ui.adaptive.rememberRemindMeAdaptiveLayout
 import com.remindme.app.ui.components.AppIcons
-import com.remindme.app.ui.components.Spinner
-import com.remindme.app.ui.components.SwipeDeleteBackground
-import com.remindme.app.ui.components.AppPullToRefresh
-import com.remindme.app.ui.components.AppRetrySnackbar
-import com.remindme.app.ui.components.ReminderListContentSkeleton
-import com.remindme.app.ui.theme.*
+import com.remindme.app.ui.designsystem.components.RemindMeEmptyState
+import com.remindme.app.ui.designsystem.components.RemindMeErrorSnackbarHost
+import com.remindme.app.ui.designsystem.components.RemindMeIcon
+import com.remindme.app.ui.designsystem.components.RemindMeIconButton
+import com.remindme.app.ui.designsystem.components.RemindMeInteractiveCard
+import com.remindme.app.ui.designsystem.components.RemindMePullToRefreshBox
+import com.remindme.app.ui.designsystem.components.RemindMeSkeletonList
+import com.remindme.app.ui.designsystem.components.RemindMeSwipeToDeleteItem
+import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
+import com.remindme.app.ui.designsystem.theme.tabularNumbers
+import com.remindme.app.ui.designsystem.tokens.SizeTokens
+import com.remindme.app.ui.designsystem.tokens.SpacingTokens
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TasksScreen(
     viewModel: TasksViewModel = viewModel(),
     onNavigateToPreview: (String) -> Unit = {}
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val tasks by viewModel.sortedTasks.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val tasks by viewModel.sortedTasks.collectAsStateWithLifecycle()
+    val adaptive = rememberRemindMeAdaptiveLayout()
+    val spacing = RemindMeThemeTokens.spacing
+    val motion = RemindMeThemeTokens.motion
     val haptic = LocalHapticFeedback.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val retryLabel = stringResource(R.string.action_retry)
 
-    Box(modifier = Modifier.fillMaxSize()) {
-    AppPullToRefresh(
-        isRefreshing = uiState.isLoading,
-        onRefresh = { viewModel.fetchTasks() }
-    ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 140.dp, bottom = 120.dp, start = 16.dp, end = 16.dp)
-    ) {
-        if (uiState.isLoading && tasks.isEmpty()) item { ReminderListContentSkeleton() }
-        if (tasks.isEmpty() && !uiState.isLoading) {
-            item {
-                Box(modifier = Modifier.padding(top = 120.dp)) {
-                    EmptyState(
-                        iconRes = R.drawable.empty_tasks,
-                        message = "No tasks yet. Tap + to add one."
-                    )
-                }
-            }
-        } else {
-            items(tasks, key = { it.id }) { task ->
-                val dismissState = rememberSwipeToDismissBoxState(
-                    confirmValueChange = { value ->
-                        if (value == SwipeToDismissBoxValue.EndToStart) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            viewModel.deleteTask(task.id)
-                            true
-                        } else {
-                            false
-                        }
-                    }
-                )
-                val isSwiping = dismissState.currentValue != SwipeToDismissBoxValue.Settled ||
-                    dismissState.targetValue != SwipeToDismissBoxValue.Settled
-
-                SwipeToDismissBox(
-                    state = dismissState,
-                    enableDismissFromStartToEnd = false,
-                    backgroundContent = {
-                        SwipeDeleteBackground(
-                            dismissState = dismissState,
-                            cornerRadius = 16.dp,
-                            bottomPadding = 10.dp,
-                            endPadding = 20.dp
-                        )
-                    },
-                    content = {
-                        TaskRow(
-                            item = task,
-                            onClick = { onNavigateToPreview(task.id) },
-                            onMarkDone = { viewModel.markTaskDone(task) }
-                        )
-                    }
-                )
-            }
+    LaunchedEffect(uiState.error) {
+        val err = uiState.error ?: return@LaunchedEffect
+        val res = snackbarHostState.showSnackbar(
+            message = err,
+            actionLabel = retryLabel,
+            withDismissAction = true
+        )
+        if (res == SnackbarResult.ActionPerformed) {
+            viewModel.fetchTasks()
         }
     }
-    }
-    AppRetrySnackbar(
-        error = uiState.error,
-        onRetry = { viewModel.fetchTasks() }
-    )
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        RemindMePullToRefreshBox(
+            isRefreshing = uiState.isLoading,
+            onRefresh = { viewModel.fetchTasks() }
+        ) {
+            AdaptiveCenteredContainer(
+                maxWidth = if (adaptive.listGridColumns > 1) {
+                    SizeTokens.maxDashboardWidth
+                } else {
+                    SizeTokens.maxListWidth
+                },
+                modifier = Modifier.fillMaxSize()
+            ) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(adaptive.listGridColumns),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = spacing.screenHorizontal,
+                        end = spacing.screenHorizontal,
+                        top = SpacingTokens.lg,
+                        bottom = spacing.listBottomPadding
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.itemSpacing),
+                    verticalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
+                ) {
+                    if (uiState.isLoading && tasks.isEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "tasks_loading") {
+                            RemindMeSkeletonList()
+                        }
+                    } else if (tasks.isEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "tasks_empty") {
+                            RemindMeEmptyState(
+                                illustrationRes = R.drawable.empty_tasks,
+                                message = stringResource(R.string.tasks_empty)
+                            )
+                        }
+                    } else {
+                        items(tasks, key = { it.id }) { task ->
+                            RemindMeSwipeToDeleteItem(
+                                onDelete = { viewModel.deleteTask(task.id) }
+                            ) {
+                                TaskRowCard(
+                                    item = task,
+                                    onClick = { onNavigateToPreview(task.id) },
+                                    onMarkDone = {
+                                        motion.performActionHaptic(haptic)
+                                        viewModel.markTaskDone(task)
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        RemindMeErrorSnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = spacing.screenHorizontal, vertical = SpacingTokens.lg)
+        )
     }
 }
 
 @Composable
-fun TaskRow(item: ReminderItem, onClick: () -> Unit, onMarkDone: () -> Unit) {
+private fun TaskRowCard(
+    item: ReminderItem,
+    onClick: () -> Unit,
+    onMarkDone: () -> Unit
+) {
     val dueStr = item.task?.dueAt
+    val spacing = RemindMeThemeTokens.spacing
+    val extended = RemindMeThemeTokens.extendedColors
+    val dueFormatter = remember { DateTimeFormatter.ofPattern("MMM d, yyyy · h:mm a") }
 
-    fun getIconForKey(key: String?): Int {
-        return when (key) {
-            "water", "drop" -> AppIcons.WaterDrop
-            "trash" -> AppIcons.Delete
-            "fitness", "barbell" -> AppIcons.FitnessCenter
-            "study", "book" -> AppIcons.MenuBook
-            "rent", "money" -> AppIcons.Home
-            "medication", "pill" -> AppIcons.Medication
-            else -> AppIcons.List
+    val formattedDate = remember(dueStr) {
+        dueStr?.let { raw ->
+            runCatching {
+                LocalDateTime.parse(raw.replace("Z", "")).format(dueFormatter)
+            }.getOrElse { raw }
         }
     }
 
-    AppCard(
-        borderRadius = 16.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 10.dp)
-            .clickable { onClick() }
+    RemindMeInteractiveCard(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(spacing.cardPadding),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .wrapContentSize()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(BgSurface3)
+                    .size(SizeTokens.avatarMd)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                contentAlignment = Alignment.Center
             ) {
-                Box(modifier = Modifier.padding(10.dp)) {
-                    AppIcon(
-                        iconRes = getIconForKey(item.iconKey),
-                        color = Accent500,
-                        size = 22.dp
-                    )
-                }
+                RemindMeIcon(
+                    iconRes = taskIconForKey(item.iconKey),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    size = SizeTokens.iconMd
+                )
             }
-            
-            Spacer(modifier = Modifier.width(12.dp))
-            
+
+            Spacer(modifier = Modifier.width(SpacingTokens.md))
+
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.name,
-                    color = TextPrimary,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                if (dueStr != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                if (!formattedDate.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(SpacingTokens.xxs))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        AppIcon(
+                        RemindMeIcon(
                             iconRes = AppIcons.AccessTime,
-                            color = TextTertiary,
-                            size = 12.dp
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            size = SizeTokens.iconXs
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        val formattedDate = try {
-                            val dt = LocalDateTime.parse(dueStr.replace("Z", ""))
-                            dt.format(DateTimeFormatter.ofPattern("MMM d, yyyy · HH:mm"))
-                        } catch (e: Exception) {
-                            dueStr
-                        }
+                        Spacer(modifier = Modifier.width(SpacingTokens.xs))
                         Text(
                             text = formattedDate,
-                            color = TextSecondary,
-                            fontSize = 12.sp
+                            style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
             }
-            
-            Spacer(modifier = Modifier.width(8.dp))
-            
-            Box(
-                modifier = Modifier
-                    .wrapContentSize()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(BgSurface3)
-                    .clickable { onMarkDone() }
-            ) {
-                Box(modifier = Modifier.padding(8.dp)) {
-                    AppIcon(
-                        iconRes = AppIcons.CheckCircle,
-                        color = StateSuccess,
-                        size = 24.dp
-                    )
-                }
-            }
+
+            Spacer(modifier = Modifier.width(SpacingTokens.xs))
+
+            RemindMeIconButton(
+                onClick = onMarkDone,
+                iconRes = AppIcons.CheckCircle,
+                contentDescription = stringResource(R.string.action_mark_done),
+                tint = extended.success
+            )
         }
     }
+}
+
+@DrawableRes
+internal fun taskIconForKey(key: String?): Int = when (key) {
+    "water", "drop" -> AppIcons.WaterDrop
+    "trash" -> AppIcons.Delete
+    "fitness", "barbell" -> AppIcons.FitnessCenter
+    "study", "book" -> AppIcons.MenuBook
+    "rent", "money" -> AppIcons.Home
+    "medication", "pill" -> AppIcons.Medication
+    else -> AppIcons.List
 }
