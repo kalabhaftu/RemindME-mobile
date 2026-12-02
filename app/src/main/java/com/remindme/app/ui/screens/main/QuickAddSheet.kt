@@ -1,23 +1,34 @@
 package com.remindme.app.ui.screens.main
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.font.FontWeight
-import com.remindme.app.ui.components.AppCard
-import com.remindme.app.ui.components.AppIcon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import com.remindme.app.R
 import com.remindme.app.ui.components.AppIcons
-import com.remindme.app.ui.components.appScrimColor
-import com.remindme.app.ui.components.appSurfaceColor
-import com.remindme.app.ui.theme.AppColors
+import com.remindme.app.ui.designsystem.components.RemindMeIcon
+import com.remindme.app.ui.designsystem.components.RemindMeInteractiveCard
+import com.remindme.app.ui.designsystem.components.RemindMeModalSheet
+import com.remindme.app.ui.designsystem.tokens.SizeTokens
+import com.remindme.app.ui.designsystem.tokens.SpacingTokens
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuickAddSheet(
     onDismiss: () -> Unit,
@@ -26,126 +37,110 @@ fun QuickAddSheet(
     onNavigateToAddTask: () -> Unit,
     onNavigateToAddHoliday: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = appSurfaceColor(elevated = true),
-        contentColor = AppColors.textPrimary,
-        scrimColor = appScrimColor(),
-        dragHandle = null
+    RemindMeModalSheet(
+        title = stringResource(R.string.quick_add_title),
+        onDismiss = onDismiss
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 8.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(SpacingTokens.md)
         ) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .padding(top = 8.dp, bottom = 4.dp)
-                    .size(width = 36.dp, height = 4.dp)
-                    .background(
-                        color = AppColors.textSecondary.copy(alpha = 0.4f),
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(2.dp)
-                    )
-            )
-            Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(SpacingTokens.md)
             ) {
-                Text(
-                    text = "Quick Add",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = AppColors.textPrimary
-                )
-                IconButton(onClick = onDismiss) {
-                    AppIcon(iconRes = AppIcons.Close, contentDescription = "Close", tint = AppColors.textSecondary)
-                }
-            }
-            
-            Spacer(modifier = Modifier.height(24.dp))
-            
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                QuickAddOption(
+                QuickAddOptionCard(
                     modifier = Modifier.weight(1f),
-                    label = "Person",
-                    iconRes = AppIcons.Person,
+                    label = stringResource(R.string.quick_add_person),
+                    iconRes = AppIcons.UserRoundPlus,
+                    containerTint = MaterialTheme.colorScheme.primaryContainer,
+                    iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                     onClick = {
                         onDismiss()
                         onNavigateToAddPerson()
                     }
                 )
-                QuickAddOption(
+                QuickAddOptionCard(
                     modifier = Modifier.weight(1f),
-                    label = "Subscription",
+                    label = stringResource(R.string.quick_add_subscription),
                     iconRes = AppIcons.CreditCard,
+                    containerTint = MaterialTheme.colorScheme.tertiaryContainer,
+                    iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                     onClick = {
                         onDismiss()
                         onNavigateToAddSubscription()
                     }
                 )
             }
-            Spacer(modifier = Modifier.height(16.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                horizontalArrangement = Arrangement.spacedBy(SpacingTokens.md)
             ) {
-                QuickAddOption(
+                QuickAddOptionCard(
                     modifier = Modifier.weight(1f),
-                    label = "Task",
-                    iconRes = AppIcons.List,
+                    label = stringResource(R.string.quick_add_task),
+                    iconRes = AppIcons.NoteAdd,
+                    containerTint = MaterialTheme.colorScheme.secondaryContainer,
+                    iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                     onClick = {
                         onDismiss()
                         onNavigateToAddTask()
                     }
                 )
-                QuickAddOption(
+                QuickAddOptionCard(
                     modifier = Modifier.weight(1f),
-                    label = "Holiday",
+                    label = stringResource(R.string.quick_add_holiday),
                     iconRes = AppIcons.CalendarToday,
+                    containerTint = MaterialTheme.colorScheme.primaryContainer,
+                    iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                     onClick = {
                         onDismiss()
                         onNavigateToAddHoliday()
                     }
                 )
             }
-            Spacer(modifier = Modifier.height(32.dp))
         }
     }
 }
 
 @Composable
-fun QuickAddOption(
-    modifier: Modifier = Modifier,
+private fun QuickAddOptionCard(
     label: String,
-    iconRes: Int,
-    onClick: () -> Unit
+    @DrawableRes iconRes: Int,
+    containerTint: Color,
+    iconTint: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    AppCard(
-        modifier = modifier.clickable { onClick() },
-        borderRadius = 16.dp
+    RemindMeInteractiveCard(
+        onClick = onClick,
+        modifier = modifier.defaultMinSize(minHeight = SizeTokens.minTouchTarget)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 16.dp),
+                .padding(SpacingTokens.lg),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            AppIcon(iconRes = iconRes, tint = AppColors.accent500, modifier = Modifier.size(28.dp))
-            Spacer(modifier = Modifier.height(12.dp))
+            Box(
+                modifier = Modifier
+                    .size(SizeTokens.avatarMd)
+                    .clip(CircleShape)
+                    .background(containerTint),
+                contentAlignment = Alignment.Center
+            ) {
+                RemindMeIcon(
+                    iconRes = iconRes,
+                    contentDescription = null,
+                    tint = iconTint,
+                    size = SizeTokens.iconLg
+                )
+            }
+            Spacer(modifier = Modifier.height(SpacingTokens.md))
             Text(
                 text = label,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = AppColors.textPrimary
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }

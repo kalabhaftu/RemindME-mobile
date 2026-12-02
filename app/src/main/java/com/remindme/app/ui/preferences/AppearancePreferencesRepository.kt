@@ -2,6 +2,7 @@ package com.remindme.app.ui.preferences
 
 import android.content.Context
 import android.os.Build
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -17,6 +18,8 @@ import java.io.IOException
 private val Context.appearanceDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "appearance_preferences"
 )
+
+val LocalAppearancePreferencesRepository = staticCompositionLocalOf<AppearancePreferencesRepository?> { null }
 
 class AppearancePreferencesRepository(private val context: Context) {
 
