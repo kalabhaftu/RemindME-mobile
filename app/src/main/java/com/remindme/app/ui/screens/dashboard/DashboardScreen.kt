@@ -1,38 +1,52 @@
 package com.remindme.app.ui.screens.dashboard
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.remindme.app.R
 import com.remindme.app.domain.models.CategoryType
 import com.remindme.app.domain.models.ReminderItem
-import com.remindme.app.ui.components.AppCard
-import com.remindme.app.ui.components.AppIcon
+import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
+import com.remindme.app.ui.adaptive.rememberRemindMeAdaptiveLayout
 import com.remindme.app.ui.components.AppIcons
-import com.remindme.app.ui.components.Spinner
-import com.remindme.app.ui.components.AppPullToRefresh
-import com.remindme.app.ui.components.AppRetrySnackbar
-import com.remindme.app.ui.theme.Accent500
-import com.remindme.app.ui.theme.TextPrimary
-import com.remindme.app.ui.theme.TextSecondary
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import kotlinx.coroutines.launch
+import com.remindme.app.ui.designsystem.components.RemindMeCard
+import com.remindme.app.ui.designsystem.components.RemindMeErrorSnackbarHost
+import com.remindme.app.ui.designsystem.components.RemindMeIcon
+import com.remindme.app.ui.designsystem.components.RemindMePullToRefreshBox
+import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
+import com.remindme.app.ui.designsystem.theme.tabularNumbers
+import com.remindme.app.ui.designsystem.tokens.SizeTokens
+import com.remindme.app.ui.designsystem.tokens.SpacingTokens
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
     viewModel: DashboardViewModel = viewModel(),
@@ -43,144 +57,315 @@ fun DashboardScreen(
     onNavigateToPreview: (String) -> Unit = {},
     onNavigateToEdit: (ReminderItem) -> Unit = {}
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val adaptive = rememberRemindMeAdaptiveLayout()
+    val spacing = RemindMeThemeTokens.spacing
+    val motion = RemindMeThemeTokens.motion
     val haptic = LocalHapticFeedback.current
-    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val retryLabel = stringResource(R.string.action_retry)
+
+    LaunchedEffect(uiState.error) {
+        val err = uiState.error ?: return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = err,
+            actionLabel = retryLabel,
+            withDismissAction = true
+        )
+        if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+            viewModel.fetchReminders()
+        }
+    }
+
+    val peopleCount = remember(uiState.reminders) {
+        uiState.reminders.count { it.category == CategoryType.PERSON }
+    }
+    val subsCount = remember(uiState.reminders) {
+        uiState.reminders.count { it.category == CategoryType.SUBSCRIPTION }
+    }
+    val tasksCount = remember(uiState.reminders) {
+        uiState.reminders.count { it.category == CategoryType.TASK }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        val peopleCount = remember(uiState.reminders) { uiState.reminders.count { it.category == CategoryType.PERSON } }
-        val subsCount = remember(uiState.reminders) { uiState.reminders.count { it.category == CategoryType.SUBSCRIPTION } }
-        val tasksCount = remember(uiState.reminders) { uiState.reminders.count { it.category == CategoryType.TASK } }
-        AppPullToRefresh(
+        RemindMePullToRefreshBox(
             isRefreshing = uiState.isLoading,
             onRefresh = { viewModel.fetchReminders() }
         ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(top = 140.dp, bottom = 120.dp, start = 16.dp, end = 16.dp)
-        ) {
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            StatCard(modifier = Modifier.weight(1f), label = "People", count = peopleCount)
-            StatCard(modifier = Modifier.weight(1f), label = "Subscriptions", count = subsCount)
-            StatCard(modifier = Modifier.weight(1f), label = "Tasks", count = tasksCount)
-        }
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            QuickAddTile(modifier = Modifier.weight(1f), label = "Person", icon = AppIcons.Person, onTap = onNavigateToAddPerson)
-            QuickAddTile(modifier = Modifier.weight(1f), label = "Subscription", icon = AppIcons.CreditCard, onTap = onNavigateToAddSubscription)
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            QuickAddTile(modifier = Modifier.weight(1f), label = "Task", icon = AppIcons.Add, onTap = onNavigateToAddTask)
-            QuickAddTile(modifier = Modifier.weight(1f), label = "Holiday", icon = AppIcons.Event, onTap = onNavigateToHolidays)
+            AdaptiveCenteredContainer(
+                maxWidth = if (adaptive.showTwoPaneDashboard) {
+                    SizeTokens.maxDashboardWidth
+                } else {
+                    SizeTokens.maxListWidth
+                },
+                modifier = Modifier.fillMaxSize()
+            ) {
+                if (adaptive.showTwoPaneDashboard) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = spacing.screenHorizontal),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sectionSpacing)
+                    ) {
+                        LazyColumn(
+                            modifier = Modifier.weight(1.08f),
+                            contentPadding = PaddingValues(
+                                top = SpacingTokens.lg,
+                                bottom = spacing.listBottomPadding
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(spacing.sectionSpacing)
+                        ) {
+                            item(key = "stats") {
+                                DashboardStatsRow(
+                                    peopleCount = peopleCount,
+                                    subsCount = subsCount,
+                                    tasksCount = tasksCount
+                                )
+                            }
+                            item(key = "quick_actions") {
+                                DashboardQuickActionsRow(
+                                    onNavigateToAddPerson = onNavigateToAddPerson,
+                                    onNavigateToAddSubscription = onNavigateToAddSubscription,
+                                    onNavigateToAddTask = onNavigateToAddTask,
+                                    onNavigateToHolidays = onNavigateToHolidays
+                                )
+                            }
+                            item(key = "calendar") {
+                                CalendarSection(
+                                    currentMonth = uiState.currentMonth,
+                                    occurrences = uiState.occurrences,
+                                    selectedDate = uiState.selectedDate,
+                                    onSelectDate = viewModel::onDateSelected,
+                                    onMonthChange = viewModel::onMonthChange
+                                )
+                            }
+                        }
+
+                        LazyColumn(
+                            modifier = Modifier.weight(0.92f),
+                            contentPadding = PaddingValues(
+                                top = SpacingTokens.lg,
+                                bottom = spacing.listBottomPadding
+                            )
+                        ) {
+                            item(key = "upcoming") {
+                                UpcomingSection(
+                                    occurrences = uiState.occurrences,
+                                    onMarkDone = { id, date ->
+                                        motion.performActionHaptic(haptic)
+                                        viewModel.markDone(id, date)
+                                    },
+                                    onSnooze = { id, date -> viewModel.snooze(id, date) },
+                                    onPreview = { item -> onNavigateToPreview(item.id) },
+                                    onEdit = { item -> onNavigateToEdit(item) }
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = spacing.screenHorizontal,
+                            end = spacing.screenHorizontal,
+                            top = SpacingTokens.lg,
+                            bottom = spacing.listBottomPadding
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
+                    ) {
+                        item(key = "stats") {
+                            DashboardStatsRow(
+                                peopleCount = peopleCount,
+                                subsCount = subsCount,
+                                tasksCount = tasksCount
+                            )
+                        }
+                        item(key = "quick_actions") {
+                            DashboardQuickActionsRow(
+                                onNavigateToAddPerson = onNavigateToAddPerson,
+                                onNavigateToAddSubscription = onNavigateToAddSubscription,
+                                onNavigateToAddTask = onNavigateToAddTask,
+                                onNavigateToHolidays = onNavigateToHolidays
+                            )
+                        }
+                        item(key = "calendar") {
+                            CalendarSection(
+                                currentMonth = uiState.currentMonth,
+                                occurrences = uiState.occurrences,
+                                selectedDate = uiState.selectedDate,
+                                onSelectDate = viewModel::onDateSelected,
+                                onMonthChange = viewModel::onMonthChange
+                            )
+                        }
+                        item(key = "upcoming") {
+                            UpcomingSection(
+                                occurrences = uiState.occurrences,
+                                onMarkDone = { id, date ->
+                                    motion.performActionHaptic(haptic)
+                                    viewModel.markDone(id, date)
+                                },
+                                onSnooze = { id, date -> viewModel.snooze(id, date) },
+                                onPreview = { item -> onNavigateToPreview(item.id) },
+                                onEdit = { item -> onNavigateToEdit(item) }
+                            )
+                        }
+                    }
+                }
+            }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-        
-        com.remindme.app.ui.components.CalendarGrid(
-            currentMonth = uiState.currentMonth,
-            occurrences = uiState.occurrences,
-            selectedDate = uiState.selectedDate,
-            onSelectDate = { viewModel.onDateSelected(it) },
-            onMonthChange = { viewModel.onMonthChange(it) }
-        )
-        
-        Spacer(modifier = Modifier.height(12.dp))
-        
-        com.remindme.app.ui.components.UpcomingPanel(
-            occurrences = uiState.occurrences,
-            onMarkDone = { id, date ->
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                viewModel.markDone(id, date)
-            },
-            onSnooze = { id, date -> viewModel.snooze(id, date) },
-            onPreview = { item -> onNavigateToPreview(item.id) },
-            onEdit = { item -> onNavigateToEdit(item) }
+        RemindMeErrorSnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(androidx.compose.ui.Alignment.BottomCenter)
+                .padding(horizontal = spacing.screenHorizontal, vertical = SpacingTokens.lg)
         )
 
         uiState.selectedDate?.let { date ->
-            val filteredOccurrences = remember(uiState.occurrences, date) {
+            val dayOccurrences = remember(uiState.occurrences, date) {
                 uiState.occurrences.filter { it.date == date }
             }
             SelectedDaySheet(
                 date = date,
-                occurrences = filteredOccurrences,
+                occurrences = dayOccurrences,
                 onMarkDone = { id, occDate ->
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    motion.performActionHaptic(haptic)
                     viewModel.markDone(id, occDate)
                 },
-                onDismiss = { viewModel.clearSelectedDate() }
+                onPreview = onNavigateToPreview,
+                onDismiss = viewModel::clearSelectedDate
             )
         }
-        }
-    }
-    AppRetrySnackbar(
-        error = uiState.error,
-        onRetry = { viewModel.fetchReminders() }
-    )
     }
 }
 
 @Composable
-fun StatCard(modifier: Modifier = Modifier, label: String, count: Int) {
-    AppCard(
+private fun DashboardStatsRow(
+    peopleCount: Int,
+    subsCount: Int,
+    tasksCount: Int
+) {
+    val spacing = RemindMeThemeTokens.spacing
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
+    ) {
+        DashboardStatCard(
+            label = stringResource(R.string.dashboard_stats_people),
+            count = peopleCount,
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.weight(1f)
+        )
+        DashboardStatCard(
+            label = stringResource(R.string.dashboard_stats_subscriptions),
+            count = subsCount,
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+            modifier = Modifier.weight(1f)
+        )
+        DashboardStatCard(
+            label = stringResource(R.string.dashboard_stats_tasks),
+            count = tasksCount,
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun DashboardStatCard(
+    label: String,
+    count: Int,
+    containerColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    RemindMeCard(
         modifier = modifier,
-        borderRadius = 16.dp,
+        containerColor = containerColor,
+        contentColor = contentColor
     ) {
         Column(
             modifier = Modifier
-                .padding(14.dp)
                 .fillMaxWidth()
+                .padding(SpacingTokens.md)
         ) {
             Text(
                 text = count.toString(),
-                fontSize = 24.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Accent500,
-                // fontFamily = FontFamily.Monospace // Can add later
+                style = MaterialTheme.typography.headlineMedium.tabularNumbers(),
+                fontWeight = FontWeight.Bold,
+                color = contentColor
             )
+            Spacer(modifier = Modifier.height(SpacingTokens.xxs))
             Text(
                 text = label,
-                fontSize = 13.sp,
-                color = TextSecondary
+                style = MaterialTheme.typography.labelMedium,
+                color = contentColor.copy(alpha = 0.85f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
 }
 
 @Composable
-fun QuickAddTile(modifier: Modifier = Modifier, label: String, icon: Int, onTap: () -> Unit) {
-    AppCard(
-        modifier = modifier.clickable { onTap() },
-        borderRadius = 16.dp
+private fun DashboardQuickActionsRow(
+    onNavigateToAddPerson: () -> Unit,
+    onNavigateToAddSubscription: () -> Unit,
+    onNavigateToAddTask: () -> Unit,
+    onNavigateToHolidays: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
     ) {
-        Row(
-            modifier = Modifier
-                .padding(horizontal = 12.dp, vertical = 14.dp)
-                .fillMaxWidth(),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-        ) {
-            AppIcon(iconRes = icon, size = 20.dp, color = TextPrimary)
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = label,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = TextPrimary
-            )
-        }
+        DashboardQuickChip(
+            label = stringResource(R.string.quick_add_person),
+            iconRes = AppIcons.UserRoundPlus,
+            onClick = onNavigateToAddPerson
+        )
+        DashboardQuickChip(
+            label = stringResource(R.string.quick_add_subscription),
+            iconRes = AppIcons.CreditCard,
+            onClick = onNavigateToAddSubscription
+        )
+        DashboardQuickChip(
+            label = stringResource(R.string.quick_add_task),
+            iconRes = AppIcons.NoteAdd,
+            onClick = onNavigateToAddTask
+        )
+        DashboardQuickChip(
+            label = stringResource(R.string.quick_add_holiday),
+            iconRes = AppIcons.CalendarToday,
+            onClick = onNavigateToHolidays
+        )
     }
+}
+
+@Composable
+private fun DashboardQuickChip(
+    label: String,
+    @DrawableRes iconRes: Int,
+    onClick: () -> Unit
+) {
+    AssistChip(
+        onClick = onClick,
+        label = { Text(text = label) },
+        leadingIcon = {
+            RemindMeIcon(
+                iconRes = iconRes,
+                contentDescription = null,
+                size = SizeTokens.iconXs
+            )
+        },
+        colors = AssistChipDefaults.assistChipColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            labelColor = MaterialTheme.colorScheme.onSurface,
+            leadingIconContentColor = MaterialTheme.colorScheme.primary
+        )
+    )
 }

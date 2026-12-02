@@ -28,6 +28,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -174,6 +178,56 @@ fun RemindMeEmptyState(
                 Text(text = actionLabel)
             }
         }
+    }
+}
+
+@Composable
+fun RemindMeEmptyStateCompact(
+    @DrawableRes iconRes: Int,
+    message: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = SpacingTokens.xxl, horizontal = SpacingTokens.lg),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        RemindMeIcon(
+            iconRes = iconRes,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            size = SizeTokens.iconXl
+        )
+        Spacer(modifier = Modifier.height(SpacingTokens.sm))
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+fun RemindMeErrorSnackbarHost(
+    hostState: SnackbarHostState,
+    modifier: Modifier = Modifier,
+    isError: Boolean = true
+) {
+    SnackbarHost(
+        hostState = hostState,
+        modifier = modifier
+    ) { data ->
+        Snackbar(
+            snackbarData = data,
+            shape = ShapeTokens.medium,
+            containerColor = if (isError) MaterialTheme.colorScheme.errorContainer else SnackbarDefaults.color,
+            contentColor = if (isError) MaterialTheme.colorScheme.onErrorContainer else SnackbarDefaults.contentColor,
+            actionColor = if (isError) MaterialTheme.colorScheme.onErrorContainer else SnackbarDefaults.actionColor,
+            dismissActionContentColor = if (isError) MaterialTheme.colorScheme.onErrorContainer else SnackbarDefaults.dismissActionContentColor
+        )
     }
 }
 

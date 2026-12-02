@@ -1,144 +1,165 @@
 package com.remindme.app.ui.screens.dashboard
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import com.remindme.app.R
 import com.remindme.app.domain.models.CategoryType
-import com.remindme.app.ui.components.AppCard
-import com.remindme.app.ui.components.AppIcon
-import com.remindme.app.ui.components.AppIcons
-import com.remindme.app.ui.components.appSurfaceColor
-import com.remindme.app.ui.components.appScrimColor
 import com.remindme.app.domain.models.OccurrenceStatus
 import com.remindme.app.domain.models.ReminderOccurrence
-import com.remindme.app.ui.components.LocalThemeStyle
-import com.remindme.app.ui.components.ThemeStyle
-import androidx.compose.ui.graphics.Color
-import com.remindme.app.ui.theme.AppColors
+import com.remindme.app.ui.components.AppIcons
+import com.remindme.app.ui.designsystem.components.RemindMeEmptyStateCompact
+import com.remindme.app.ui.designsystem.components.RemindMeIcon
+import com.remindme.app.ui.designsystem.components.RemindMeIconButton
+import com.remindme.app.ui.designsystem.components.RemindMeInteractiveCard
+import com.remindme.app.ui.designsystem.components.RemindMeModalSheet
+import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
+import com.remindme.app.ui.designsystem.tokens.SizeTokens
+import com.remindme.app.ui.designsystem.tokens.SpacingTokens
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SelectedDaySheet(
     date: LocalDate,
     occurrences: List<ReminderOccurrence>,
     onMarkDone: (String, LocalDate) -> Unit,
+    onPreview: (String) -> Unit = {},
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val dateFormatter = remember { DateTimeFormatter.ofPattern("MMMM d, yyyy") }
+    val extended = RemindMeThemeTokens.extendedColors
 
-    val sheetBg = appSurfaceColor(elevated = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = sheetBg,
-        scrimColor = appScrimColor(),
-        dragHandle = { BottomSheetDefaults.DragHandle(color = AppColors.textSecondary.copy(alpha = 0.5f)) }
+    RemindMeModalSheet(
+        title = date.format(dateFormatter),
+        onDismiss = onDismiss
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        if (occurrences.isEmpty()) {
+            RemindMeEmptyStateCompact(
+                iconRes = AppIcons.Event,
+                message = stringResource(R.string.selected_day_empty)
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = SizeTokens.sheetMaxListHeight),
+                verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm),
+                contentPadding = PaddingValues(bottom = SpacingTokens.sm)
             ) {
-                Text(
-                    text = date.format(DateTimeFormatter.ofPattern("MMMM d, yyyy")),
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = AppColors.textPrimary
-                )
-                IconButton(onClick = onDismiss) {
-                    AppIcon(iconRes = AppIcons.Close, contentDescription = "Close", tint = AppColors.textSecondary)
-                }
-            }
-            
-            Spacer(modifier = Modifier.height(16.dp))
-
-            if (occurrences.isEmpty()) {
-                Box(modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        AppIcon(iconRes = AppIcons.Event, contentDescription = null, tint = AppColors.textTertiary, modifier = Modifier.size(40.dp))
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text("No reminders on this day.", color = AppColors.textTertiary, fontSize = 14.sp)
+                items(occurrences, key = { "${it.item.id}-${it.date}" }) { occ ->
+                    val item = occ.item
+                    val isDone = occ.status == OccurrenceStatus.COMPLETED_PAST
+                    val (badgeBg, badgeFg) = when (item.category) {
+                        CategoryType.PERSON -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+                        CategoryType.SUBSCRIPTION -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+                        CategoryType.TASK -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+                        CategoryType.CUSTOM_HOLIDAY -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurface
                     }
-                }
-            } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(occurrences) { occ ->
-                        val item = occ.item
-                        val isDone = occ.status == OccurrenceStatus.COMPLETED_PAST
-                        
-                        AppCard(
-                            borderRadius = 16.dp,
+
+                    RemindMeInteractiveCard(
+                        onClick = {
+                            onDismiss()
+                            onPreview(item.id)
+                        },
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = SpacingTokens.md, vertical = SpacingTokens.md),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .size(SizeTokens.avatarSm)
+                                    .clip(CircleShape)
+                                    .background(badgeBg),
+                                contentAlignment = Alignment.Center
                             ) {
-                                AppCard(
-                                    borderRadius = 10.dp,
-                                    modifier = Modifier.padding(9.dp)
-                                ) {
-                                    AppIcon(
-                                        iconRes = when (item.category) {
-                                            CategoryType.TASK -> AppIcons.FormatListBulleted
-                                            CategoryType.PERSON -> AppIcons.Person
-                                            CategoryType.SUBSCRIPTION -> AppIcons.CreditCard
-                                            CategoryType.CUSTOM_HOLIDAY -> AppIcons.Event
-                                        },
-                                        tint = if (isDone) AppColors.textTertiary else AppColors.accent500,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                                
-                                Spacer(modifier = Modifier.width(12.dp))
-                                
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = item.name,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (isDone) AppColors.textTertiary else AppColors.textPrimary
-                                    )
-                                    Spacer(modifier = Modifier.height(3.dp))
-                                    Text(
-                                        text = when (item.category) {
-                                            CategoryType.PERSON -> if (item.person?.birthdate != null) "Birthday" else "Relationship"
-                                            CategoryType.SUBSCRIPTION -> "Subscription"
-                                            else -> "Task"
-                                        },
-                                        fontSize = 12.sp,
-                                        color = AppColors.textSecondary
-                                    )
-                                }
-                                
-                                Spacer(modifier = Modifier.width(8.dp))
-                                
-                                if (item.category == CategoryType.TASK && !isDone) {
-                                    IconButton(onClick = { onMarkDone(item.id, occ.date) }) {
-                                        AppIcon(iconRes = AppIcons.CheckCircle, tint = AppColors.stateSuccess, modifier = Modifier.size(24.dp))
-                                    }
-                                }
+                                RemindMeIcon(
+                                    iconRes = when (item.category) {
+                                        CategoryType.TASK -> AppIcons.FormatListBulleted
+                                        CategoryType.PERSON -> AppIcons.Person
+                                        CategoryType.SUBSCRIPTION -> AppIcons.CreditCard
+                                        CategoryType.CUSTOM_HOLIDAY -> AppIcons.Event
+                                    },
+                                    contentDescription = null,
+                                    tint = if (isDone) MaterialTheme.colorScheme.onSurfaceVariant else badgeFg,
+                                    size = SizeTokens.iconSm
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(SpacingTokens.md))
+
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = item.name,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = if (isDone) {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
+                                    textDecoration = if (isDone) TextDecoration.LineThrough else null,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = when (item.category) {
+                                        CategoryType.PERSON -> if (item.person?.birthdate != null) {
+                                            stringResource(R.string.category_birthday)
+                                        } else {
+                                            stringResource(R.string.category_relationship)
+                                        }
+                                        CategoryType.SUBSCRIPTION -> stringResource(R.string.category_subscription)
+                                        CategoryType.CUSTOM_HOLIDAY -> stringResource(R.string.category_holiday)
+                                        CategoryType.TASK -> stringResource(R.string.category_task)
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            if (item.category == CategoryType.TASK && !isDone) {
+                                RemindMeIconButton(
+                                    onClick = { onMarkDone(item.id, occ.date) },
+                                    iconRes = AppIcons.CheckCircle,
+                                    contentDescription = stringResource(R.string.action_mark_done),
+                                    tint = extended.success
+                                )
                             }
                         }
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }

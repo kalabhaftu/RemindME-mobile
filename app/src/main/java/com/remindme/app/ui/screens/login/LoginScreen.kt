@@ -1,34 +1,67 @@
 package com.remindme.app.ui.screens.login
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.compose.ui.platform.LocalContext
-import com.remindme.app.ui.components.GoogleLogo
-import com.remindme.app.ui.components.AppScaffold
-import com.remindme.app.ui.components.AppIcon
-import com.remindme.app.ui.components.AppButton
-import com.remindme.app.ui.components.AppCard
-import com.remindme.app.ui.components.Spinner
-import com.remindme.app.ui.components.AppTextField
+import com.remindme.app.R
+import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
 import com.remindme.app.ui.components.AppIcons
-import com.remindme.app.ui.theme.*
-
+import com.remindme.app.ui.designsystem.components.GoogleLogoMark
+import com.remindme.app.ui.designsystem.components.RemindMeCard
+import com.remindme.app.ui.designsystem.components.RemindMeIcon
+import com.remindme.app.ui.designsystem.components.RemindMeIconButton
+import com.remindme.app.ui.designsystem.components.RemindMeOutlinedButton
+import com.remindme.app.ui.designsystem.components.RemindMePasswordField
+import com.remindme.app.ui.designsystem.components.RemindMePrimaryButton
+import com.remindme.app.ui.designsystem.components.RemindMeTextButton
+import com.remindme.app.ui.designsystem.components.RemindMeTextField
+import com.remindme.app.ui.designsystem.components.RemindMeTonalButton
+import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
+import com.remindme.app.ui.designsystem.tokens.ShapeTokens
+import com.remindme.app.ui.designsystem.tokens.SizeTokens
+import com.remindme.app.ui.designsystem.tokens.SpacingTokens
 
 @Composable
 fun LoginScreen(
@@ -36,242 +69,397 @@ fun LoginScreen(
     onNavigateHome: () -> Unit,
     onNavigateToMagicLink: () -> Unit = {}
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val spacing = RemindMeThemeTokens.spacing
+    val motion = RemindMeThemeTokens.motion
+    var passwordVisible by rememberSaveable { mutableStateOf(false) }
 
-    var passwordVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        viewModel.resetDialogs()
+    }
 
-    remember(Unit) { viewModel.resetDialogs() }
+    LaunchedEffect(Unit) {
+        viewModel.navigateHome.collect { onNavigateHome() }
+    }
 
-    LaunchedEffect(Unit) { viewModel.navigateHome.collect { onNavigateHome() } }
-
-    AppScaffold { paddingValues ->
-        Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .safeDrawingPadding()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = spacing.screenHorizontal, vertical = SpacingTokens.xxl),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = "RemindME",
-                fontSize = 48.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextPrimary
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = if (uiState.isSignUpMode) "Create your account" else "Welcome back",
-                fontSize = 18.sp,
-                color = TextSecondary
-            )
-            Spacer(modifier = Modifier.height(48.dp))
+            AdaptiveCenteredContainer(maxWidth = SizeTokens.maxFormWidth) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Surface(
+                        shape = ShapeTokens.large,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.size(SizeTokens.iconHero)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            RemindMeIcon(
+                                iconRes = AppIcons.Notifications,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                size = SizeTokens.iconXl
+                            )
+                        }
+                    }
 
-            AppTextField(
-                value = uiState.email,
-                onValueChange = viewModel::updateEmail,
-                label = "Email",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(SpacingTokens.lg))
 
-            AppTextField(
-                value = uiState.password,
-                onValueChange = viewModel::updatePassword,
-                label = "Password",
-                obscureText = !passwordVisible,
-                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { if (!uiState.isLoading) viewModel.submit() }),
-                suffixIcon = {
-                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                        AppIcon(
-                            iconRes = if (passwordVisible) AppIcons.Visibility else AppIcons.VisibilityOff,
-                            contentDescription = if (passwordVisible) "Hide password" else "Show password",
-                            tint = TextTertiary
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.displaySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(SpacingTokens.xs))
+
+                    AnimatedContent(
+                        targetState = uiState.isSignUpMode,
+                        transitionSpec = {
+                            motion.tabEnter() togetherWith motion.tabExit()
+                        },
+                        label = "login_mode_subtitle"
+                    ) { isSignUp ->
+                        Text(
+                            text = if (isSignUp) {
+                                stringResource(R.string.auth_create_account_subtitle)
+                            } else {
+                                stringResource(R.string.auth_welcome_back)
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
                         )
                     }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
 
-            if (uiState.message != null) {
-                Spacer(modifier = Modifier.height(16.dp))
-                AppCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    borderRadius = 12.dp,
-                    tintColor = if (uiState.messageIsError) MaterialTheme.colorScheme.error.copy(alpha = 0.15f) else Color(0xFF22C55E).copy(alpha = 0.15f)
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text(
-                            text = uiState.message!!,
-                            color = if (uiState.messageIsError) MaterialTheme.colorScheme.error else Color(0xFF22C55E),
-                            fontSize = 13.sp
-                        )
-                        if (uiState.unverifiedEmail != null) {
-                            Spacer(modifier = Modifier.height(6.dp))
-                            TextButton(
-                                onClick = viewModel::resendVerification,
-                                contentPadding = PaddingValues(0.dp)
+                    Spacer(modifier = Modifier.height(SpacingTokens.xxl))
+
+                    RemindMeCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(SpacingTokens.xl),
+                            verticalArrangement = Arrangement.spacedBy(SpacingTokens.lg)
+                        ) {
+                            RemindMeTextField(
+                                value = uiState.email,
+                                onValueChange = viewModel::updateEmail,
+                                label = stringResource(R.string.auth_email),
+                                enabled = !uiState.isLoading,
+                                leadingIcon = {
+                                    RemindMeIcon(
+                                        iconRes = AppIcons.Email,
+                                        contentDescription = null,
+                                        size = SizeTokens.iconMd
+                                    )
+                                },
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Email,
+                                    imeAction = ImeAction.Next
+                                )
+                            )
+
+                            RemindMePasswordField(
+                                value = uiState.password,
+                                onValueChange = viewModel::updatePassword,
+                                label = stringResource(R.string.auth_password),
+                                enabled = !uiState.isLoading,
+                                obscureText = !passwordVisible,
+                                leadingIcon = {
+                                    RemindMeIcon(
+                                        iconRes = AppIcons.Security,
+                                        contentDescription = null,
+                                        size = SizeTokens.iconMd
+                                    )
+                                },
+                                trailingIcon = {
+                                    RemindMeIconButton(
+                                        onClick = { passwordVisible = !passwordVisible },
+                                        iconRes = if (passwordVisible) AppIcons.Visibility else AppIcons.VisibilityOff,
+                                        contentDescription = if (passwordVisible) {
+                                            stringResource(R.string.auth_hide_password)
+                                        } else {
+                                            stringResource(R.string.auth_show_password)
+                                        }
+                                    )
+                                },
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Password,
+                                    imeAction = ImeAction.Done
+                                ),
+                                onKeyboardAction = KeyboardActionHandler {
+                                    if (!uiState.isLoading) viewModel.submit()
+                                }
+                            )
+
+                            AnimatedVisibility(visible = uiState.error != null) {
+                                uiState.error?.let { err ->
+                                    AuthFeedbackBanner(
+                                        text = err,
+                                        isError = true,
+                                        onResendVerification = null
+                                    )
+                                }
+                            }
+
+                            AnimatedVisibility(visible = uiState.message != null) {
+                                uiState.message?.let { msg ->
+                                    AuthFeedbackBanner(
+                                        text = msg,
+                                        isError = uiState.messageIsError,
+                                        onResendVerification = if (uiState.unverifiedEmail != null) {
+                                            viewModel::resendVerification
+                                        } else null
+                                    )
+                                }
+                            }
+
+                            RemindMePrimaryButton(
+                                onClick = viewModel::submit,
+                                enabled = !uiState.isLoading,
+                                loading = uiState.isLoading,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Resend verification email", color = Accent500, fontSize = 13.sp)
+                                Text(
+                                    text = if (uiState.isSignUpMode) {
+                                        stringResource(R.string.auth_create_account)
+                                    } else {
+                                        stringResource(R.string.auth_sign_in)
+                                    }
+                                )
+                            }
+
+                            RemindMeTextButton(
+                                onClick = { if (!uiState.isLoading) viewModel.toggleMode() },
+                                enabled = !uiState.isLoading,
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                            ) {
+                                Text(
+                                    text = if (uiState.isSignUpMode) {
+                                        stringResource(R.string.auth_switch_to_sign_in)
+                                    } else {
+                                        stringResource(R.string.auth_switch_to_sign_up)
+                                    }
+                                )
                             }
                         }
                     }
-                }
-            }
 
-            Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(SpacingTokens.xl))
 
-            AppButton(
-                onClick = viewModel::submit,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !uiState.isLoading
-            ) {
-                if (uiState.isLoading) {
-                    Spinner(size = 20.dp, color = Color.White)
-                } else {
-                    Text(
-                        text = if (uiState.isSignUpMode) "Create Account" else "Sign In",
-                        color = Color.White,
-                        fontSize = 16.sp
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-
-            TextButton(
-                onClick = { if (!uiState.isLoading) viewModel.toggleMode() }
-            ) {
-                Text(
-                    text = if (uiState.isSignUpMode) "Already have an account? Sign In" else "Don't have an account? Sign Up",
-                    color = TextSecondary
-                )
-            }
-            
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                HorizontalDivider(modifier = Modifier.weight(1f), color = BorderSubtle)
-                Text(
-                    text = "OR",
-                    color = TextTertiary,
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-                HorizontalDivider(modifier = Modifier.weight(1f), color = BorderSubtle)
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            AppButton(
-                onClick = { viewModel.googleSignIn(context) },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !uiState.isLoading
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    GoogleLogo(size = 24.dp)
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(text = "Continue with Google", color = Color.White, fontSize = 16.sp)
-                }
-            }
-            
-            Spacer(modifier = Modifier.height(16.dp))
-
-            AppButton(
-                onClick = onNavigateToMagicLink,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !uiState.isLoading
-            ) {
-                Text(text = "Send Magic Link", color = Color.White, fontSize = 16.sp)
-            }
-        }
-
-        if (uiState.showGoogleConflictDialog) {
-            AlertDialog(
-                onDismissRequest = viewModel::dismissConflictDialog,
-                title = { Text("Account uses Google Sign-In", color = TextPrimary) },
-                text = {
-                    Text(
-                        if (uiState.showGoogleConflictSignUp) "This email is already linked to a Google account. Continue with Google instead."
-                        else "This email is linked to a Google account. You can continue with Google, or set a password to also use email sign-in.",
-                        color = TextSecondary
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        viewModel.dismissConflictDialog()
-                        viewModel.googleSignIn(context)
-                    }) {
-                        Text("Continue with Google", color = Accent500)
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = {
-                        viewModel.dismissConflictDialog()
-                    }) {
-                        Text("Set Password", color = Accent500)
-                    }
-                },
-                containerColor = BgElevated,
-                titleContentColor = TextPrimary,
-                textContentColor = TextSecondary
-            )
-        }
-
-        if (uiState.showSetPasswordDialog) {
-            var password by remember { mutableStateOf("") }
-            var confirm by remember { mutableStateOf("") }
-            AlertDialog(
-                onDismissRequest = viewModel::dismissSetPasswordDialog,
-                title = { Text("Set Password", color = TextPrimary) },
-                text = {
-                    Column {
-                        Text("You signed in with Google. Set a password to also sign in with email.", color = TextSecondary)
-                        Spacer(modifier = Modifier.height(16.dp))
-                        AppTextField(
-                            value = password,
-                            onValueChange = { password = it },
-                            label = "New Password",
-                            obscureText = true,
-                            visualTransformation = PasswordVisualTransformation(),
-                            modifier = Modifier.fillMaxWidth()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        HorizontalDivider(
+                            modifier = Modifier.weight(1f),
+                            color = MaterialTheme.colorScheme.outlineVariant
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        AppTextField(
-                            value = confirm,
-                            onValueChange = { confirm = it },
-                            label = "Confirm Password",
-                            obscureText = true,
-                            visualTransformation = PasswordVisualTransformation(),
-                            modifier = Modifier.fillMaxWidth()
+                        Text(
+                            text = stringResource(R.string.auth_or),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = SpacingTokens.lg)
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.weight(1f),
+                            color = MaterialTheme.colorScheme.outlineVariant
                         )
                     }
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        if (password == confirm && password.length >= 8) {
-                            viewModel.savePassword(password)
-                        }
-                    }) {
-                        Text("Save", color = Accent500)
+
+                    Spacer(modifier = Modifier.height(SpacingTokens.xl))
+
+                    RemindMeOutlinedButton(
+                        onClick = { viewModel.googleSignIn(context) },
+                        enabled = !uiState.isLoading,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        GoogleLogoMark(size = SizeTokens.iconMd)
+                        Spacer(modifier = Modifier.width(SpacingTokens.md))
+                        Text(text = stringResource(R.string.auth_continue_google))
                     }
-                },
-                dismissButton = {
-                    TextButton(onClick = viewModel::dismissSetPasswordDialog) {
-                        Text("Cancel", color = TextSecondary)
+
+                    Spacer(modifier = Modifier.height(SpacingTokens.md))
+
+                    RemindMeTonalButton(
+                        onClick = onNavigateToMagicLink,
+                        enabled = !uiState.isLoading,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        RemindMeIcon(
+                            iconRes = AppIcons.MailOutline,
+                            contentDescription = null,
+                            size = SizeTokens.iconSm
+                        )
+                        Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                        Text(text = stringResource(R.string.auth_send_magic_link))
                     }
-                },
-                containerColor = BgElevated,
-                titleContentColor = TextPrimary,
-                textContentColor = TextSecondary
-            )
+                }
+            }
         }
     }
+
+    if (uiState.showGoogleConflictDialog) {
+        AlertDialog(
+            onDismissRequest = viewModel::dismissConflictDialog,
+            shape = ShapeTokens.extraLarge,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            title = { Text(text = stringResource(R.string.auth_google_conflict_title)) },
+            text = {
+                Text(
+                    text = if (uiState.showGoogleConflictSignUp) {
+                        stringResource(R.string.auth_google_conflict_signup)
+                    } else {
+                        stringResource(R.string.auth_google_conflict_signin)
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.dismissConflictDialog()
+                    viewModel.googleSignIn(context)
+                }) {
+                    Text(text = stringResource(R.string.auth_continue_google))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::dismissConflictDialog) {
+                    Text(text = stringResource(R.string.auth_set_password_cta))
+                }
+            }
+        )
+    }
+
+    if (uiState.showSetPasswordDialog) {
+        var newPassword by remember { mutableStateOf("") }
+        var confirmPassword by remember { mutableStateOf("") }
+        var validationError by remember { mutableStateOf<String?>(null) }
+        val mismatchText = stringResource(R.string.auth_passwords_mismatch_short)
+
+        AlertDialog(
+            onDismissRequest = viewModel::dismissSetPasswordDialog,
+            shape = ShapeTokens.extraLarge,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            title = { Text(text = stringResource(R.string.auth_set_password_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(SpacingTokens.md)) {
+                    Text(
+                        text = stringResource(R.string.auth_set_password_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    RemindMePasswordField(
+                        value = newPassword,
+                        onValueChange = {
+                            newPassword = it
+                            validationError = null
+                        },
+                        label = stringResource(R.string.auth_new_password)
+                    )
+                    RemindMePasswordField(
+                        value = confirmPassword,
+                        onValueChange = {
+                            confirmPassword = it
+                            validationError = null
+                        },
+                        label = stringResource(R.string.auth_confirm_password)
+                    )
+                    validationError?.let { err ->
+                        Text(
+                            text = err,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (newPassword == confirmPassword && newPassword.length >= 8) {
+                        viewModel.savePassword(newPassword)
+                    } else {
+                        validationError = mismatchText
+                    }
+                }) {
+                    Text(text = stringResource(R.string.action_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::dismissSetPasswordDialog) {
+                    Text(text = stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
 }
+
+@Composable
+private fun AuthFeedbackBanner(
+    text: String,
+    isError: Boolean,
+    onResendVerification: (() -> Unit)?
+) {
+    val extended = RemindMeThemeTokens.extendedColors
+    val container = if (isError) MaterialTheme.colorScheme.errorContainer else extended.successContainer
+    val content = if (isError) MaterialTheme.colorScheme.onErrorContainer else extended.onSuccessContainer
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = ShapeTokens.medium,
+        color = container,
+        contentColor = content
+    ) {
+        Column(modifier = Modifier.padding(SpacingTokens.md)) {
+            Row(verticalAlignment = Alignment.Top) {
+                RemindMeIcon(
+                    iconRes = if (isError) AppIcons.Error else AppIcons.CheckCircle,
+                    contentDescription = null,
+                    tint = content,
+                    size = SizeTokens.iconSm
+                )
+                Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = content,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            if (onResendVerification != null) {
+                Spacer(modifier = Modifier.height(SpacingTokens.xs))
+                TextButton(
+                    onClick = onResendVerification,
+                    contentPadding = PaddingValues(horizontal = SpacingTokens.xs, vertical = SpacingTokens.xxs)
+                ) {
+                    Text(
+                        text = stringResource(R.string.auth_resend_verification),
+                        color = content
+                    )
+                }
+            }
+        }
+    }
 }
