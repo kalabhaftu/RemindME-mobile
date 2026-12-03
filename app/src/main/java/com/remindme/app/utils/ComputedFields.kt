@@ -16,13 +16,12 @@ object ComputedFields {
     }
 
     fun calculateDaysToBirthday(birthdate: LocalDate, targetDate: LocalDate = LocalDate.now()): Int {
-        var nextBirthday = LocalDate.of(targetDate.year, birthdate.monthValue, birthdate.dayOfMonth)
-
-        if (birthdate.monthValue == 2 && birthdate.dayOfMonth == 29) {
-            if (!targetDate.isLeapYear) {
-                nextBirthday = LocalDate.of(targetDate.year, 2, 28)
-            }
+        val initialDay = if (birthdate.monthValue == 2 && birthdate.dayOfMonth == 29 && !targetDate.isLeapYear) {
+            28
+        } else {
+            birthdate.dayOfMonth
         }
+        var nextBirthday = LocalDate.of(targetDate.year, birthdate.monthValue, initialDay)
 
         if (nextBirthday.isBefore(targetDate)) {
             val nextYear = targetDate.year + 1

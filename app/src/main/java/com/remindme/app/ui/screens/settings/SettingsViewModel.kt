@@ -12,7 +12,7 @@ import com.remindme.app.data.remote.SupabaseManager
 import com.remindme.app.data.repository.OfflineReminderRepository
 import com.remindme.app.data.repository.ReminderRepository
 import com.remindme.app.domain.models.CategoryType
-import com.remindme.app.ui.components.NotificationPrefsStore
+import com.remindme.app.ui.preferences.NotificationPrefsStore
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order

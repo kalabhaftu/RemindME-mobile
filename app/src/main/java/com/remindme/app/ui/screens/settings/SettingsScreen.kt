@@ -1,38 +1,98 @@
 package com.remindme.app.ui.screens.settings
 
+import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.widget.Toast
+import androidx.core.net.toUri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import android.widget.Toast
-import android.Manifest
-import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
-import com.remindme.app.ui.components.BottomSheetPicker
-import com.remindme.app.ui.components.*
-import com.remindme.app.ui.components.AppIcon
-import com.remindme.app.ui.components.SnackbarHost
-import com.remindme.app.ui.theme.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.remindme.app.BuildConfig
+import com.remindme.app.R
+import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
+import com.remindme.app.ui.designsystem.tokens.AppIcons
+import com.remindme.app.ui.designsystem.tokens.localizedChannelLabel
+import com.remindme.app.ui.designsystem.tokens.localizedDeliveryStatusLabel
+import com.remindme.app.ui.designsystem.components.PickerBottomSheet
+import com.remindme.app.ui.designsystem.components.RemindMeBadgePill
+import com.remindme.app.ui.designsystem.components.RemindMeCard
+import com.remindme.app.ui.designsystem.components.RemindMeConfirmDialog
+import com.remindme.app.ui.designsystem.components.RemindMeDestructiveButton
+import com.remindme.app.ui.designsystem.components.RemindMeErrorSnackbarHost
+import com.remindme.app.ui.designsystem.components.RemindMeIcon
+import com.remindme.app.ui.designsystem.components.RemindMeIconButton
+import com.remindme.app.ui.designsystem.components.RemindMeInteractiveCard
+import com.remindme.app.ui.designsystem.components.RemindMeLoadingIndicator
+import com.remindme.app.ui.designsystem.components.RemindMeOutlinedButton
+import com.remindme.app.ui.designsystem.components.RemindMePickerTile
+import com.remindme.app.ui.designsystem.components.RemindMePrimaryButton
+import com.remindme.app.ui.designsystem.components.RemindMeSectionCard
+import com.remindme.app.ui.designsystem.components.RemindMeSwitchRow
+import com.remindme.app.ui.designsystem.components.RemindMeTextButton
+import com.remindme.app.ui.designsystem.components.RemindMeTextField
+import com.remindme.app.ui.designsystem.components.RemindMeTonalButton
+import com.remindme.app.ui.designsystem.components.RemindMeTopAppBar
+import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
+import com.remindme.app.ui.designsystem.theme.tabularNumbers
+import com.remindme.app.ui.designsystem.tokens.ShapeTokens
+import com.remindme.app.ui.designsystem.tokens.SizeTokens
+import com.remindme.app.ui.designsystem.tokens.SpacingTokens
+import com.remindme.app.ui.preferences.AppearancePreferencesRepository
+import com.remindme.app.ui.preferences.ColorPalettePreset
+import com.remindme.app.ui.preferences.ThemeMode
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -45,572 +105,678 @@ fun SettingsScreen(
     onNavigateToThemeSelector: () -> Unit,
     onNavigateToNotificationHelp: () -> Unit = {}
 ) {
-    val context = LocalContext.current
-    var glassStyle by remember { mutableStateOf(ThemePrefs.getStyle(context)) }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val spacing = RemindMeThemeTokens.spacing
+    val snackbarHostState = remember { SnackbarHostState() }
+    val hasError = uiState.error != null
 
-    val listener = remember {
-        android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == "theme_style") {
-                glassStyle = ThemePrefs.getStyle(context)
-            }
+    LaunchedEffect(uiState.message, uiState.error) {
+        uiState.message?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.clearMessage()
+        }
+        uiState.error?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.clearMessage()
         }
     }
 
-    androidx.compose.runtime.DisposableEffect(context) {
-        val prefs = context.getSharedPreferences("remindme_prefs", android.content.Context.MODE_PRIVATE)
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose {
-            prefs.unregisterOnSharedPreferenceChangeListener(listener)
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { RemindMeErrorSnackbarHost(hostState = snackbarHostState, isError = hasError) },
+        topBar = {
+            RemindMeTopAppBar(
+                title = stringResource(R.string.nav_settings),
+                onBack = onNavigateHome
+            )
         }
-    }
-
-    CompositionLocalProvider(LocalThemeStyle provides glassStyle) {
-        val uiState by viewModel.uiState.collectAsState()
-
-        val snackbarHostState = remember { SnackbarHostState() }
-        
-        LaunchedEffect(uiState.message, uiState.error) {
-            uiState.message?.let {
-                snackbarHostState.showSnackbar(it)
-                viewModel.clearMessage()
-            }
-            uiState.error?.let {
-                snackbarHostState.showSnackbar(it)
-                viewModel.clearMessage()
-            }
-        }
-
-        AppScaffold(
-            snackbarHost = { SnackbarHost(snackbarHostState) },
-            appBar = {
-                Row(
-                    modifier = Modifier
-                        .statusBarsPadding()
-                        .padding(top = 8.dp, start = 16.dp, end = 16.dp, bottom = 8.dp)
-                        .fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    CircledBackButton(onClick = onNavigateHome)
-                    Spacer(modifier = Modifier.width(12.dp))
-                    TopBar(
-                        title = "Settings",
-                        statusBarsPadding = false,
-                        modifier = Modifier.weight(1f)
+    ) { innerPadding ->
+        AdaptiveCenteredContainer(
+            maxWidth = SizeTokens.maxListWidth,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .imePadding(),
+                contentPadding = PaddingValues(
+                    horizontal = spacing.screenHorizontal,
+                    vertical = SpacingTokens.lg
+                ),
+                verticalArrangement = Arrangement.spacedBy(spacing.sectionSpacing)
+            ) {
+                item(key = "appearance") {
+                    AppearanceEntrySection(onNavigateToThemeSelector = onNavigateToThemeSelector)
+                }
+                item(key = "timezone") {
+                    TimezoneSection(uiState = uiState, viewModel = viewModel)
+                }
+                item(key = "notification_defaults") {
+                    NotificationDefaultsSection(
+                        uiState = uiState,
+                        viewModel = viewModel,
+                        onNavigateToNotificationHelp = onNavigateToNotificationHelp
                     )
                 }
-            }
-        ) { paddingValues ->
-        Box(modifier = Modifier.fillMaxSize()) {
-            LazyColumn(
-                    contentPadding = PaddingValues(
-                        top = paddingValues.calculateTopPadding() + 16.dp,
-                        bottom = paddingValues.calculateBottomPadding() + 32.dp,
-                        start = 16.dp,
-                        end = 16.dp
-                    ),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    item {
-                        TelegramSection(uiState, viewModel)
-                        Spacer(modifier = Modifier.height(24.dp))
-                    }
-                    item {
-                        TimezoneSection(uiState, viewModel)
-                        Spacer(modifier = Modifier.height(24.dp))
-                    }
-                    item {
-                        NotificationDefaultsSection(uiState, viewModel, onNavigateToNotificationHelp)
-                        Spacer(modifier = Modifier.height(24.dp))
-                    }
-                    item {
-                        TestNotificationsSection(viewModel)
-                        Spacer(modifier = Modifier.height(24.dp))
-                    }
-                    item {
-                        DeliveryLogSection(uiState)
-                        Spacer(modifier = Modifier.height(24.dp))
-                    }
-                    item {
-                        CalendarSubscriptionSection(uiState, viewModel)
-                        Spacer(modifier = Modifier.height(24.dp))
-                    }
-                    item {
-                        AppearanceSection(onNavigateToThemeSelector)
-                        Spacer(modifier = Modifier.height(24.dp))
-                    }
-                    item {
-                        AccountSection(viewModel, onNavigateHome, onNavigateToLogin)
-                        Spacer(modifier = Modifier.height(24.dp))
-                    }
-                    item {
-                        AboutSupportSection()
-                        Spacer(modifier = Modifier.height(24.dp))
-                    }
-                    item {
-                        DangerZoneSection(viewModel, onNavigateHome)
-                        Spacer(modifier = Modifier.height(32.dp))
-                    }
+                item(key = "test_notifications") {
+                    TestNotificationsSection(viewModel = viewModel)
+                }
+                item(key = "delivery_logs") {
+                    DeliveryLogSection(uiState = uiState)
+                }
+                item(key = "telegram") {
+                    TelegramSection(uiState = uiState, viewModel = viewModel)
+                }
+                item(key = "calendar_subscription") {
+                    CalendarSubscriptionSection(uiState = uiState, viewModel = viewModel)
+                }
+                item(key = "account") {
+                    AccountSection(
+                        uiState = uiState,
+                        viewModel = viewModel,
+                        onNavigateToLogin = onNavigateToLogin
+                    )
+                }
+                item(key = "about") {
+                    AboutSupportSection()
+                }
+                item(key = "danger_zone") {
+                    DangerZoneSection(viewModel = viewModel, onNavigateToLogin = onNavigateToLogin)
+                }
             }
         }
     }
 }
-}
 
 @Composable
-fun SettingsSection(title: String, content: @Composable () -> Unit) {
-    AppCard(
-        borderRadius = 24.dp,
+private fun AppearanceEntrySection(onNavigateToThemeSelector: () -> Unit) {
+    val prefs = RemindMeThemeTokens.preferences
+    val modeLabel = when (prefs.themeMode) {
+        ThemeMode.SYSTEM -> stringResource(R.string.appearance_mode_system)
+        ThemeMode.LIGHT -> stringResource(R.string.appearance_mode_light)
+        ThemeMode.DARK -> stringResource(R.string.appearance_mode_dark)
+        ThemeMode.AMOLED -> stringResource(R.string.appearance_mode_amoled)
+    }
+    val paletteLabel = if (prefs.useDynamicColor && AppearancePreferencesRepository.isDynamicColorSupported()) {
+        stringResource(R.string.appearance_palette_dynamic)
+    } else {
+        when (prefs.colorPalette) {
+            ColorPalettePreset.COBALT -> stringResource(R.string.appearance_preset_cobalt)
+            ColorPalettePreset.SAGE -> stringResource(R.string.appearance_preset_sage)
+            ColorPalettePreset.TERRACOTTA -> stringResource(R.string.appearance_preset_terracotta)
+            ColorPalettePreset.VIOLET -> stringResource(R.string.appearance_preset_violet)
+            ColorPalettePreset.OCEAN -> stringResource(R.string.appearance_preset_ocean)
+            ColorPalettePreset.CUSTOM -> stringResource(R.string.appearance_palette_active_custom)
+        }
+    }
+
+    RemindMeInteractiveCard(
+        onClick = onNavigateToThemeSelector,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-            Spacer(modifier = Modifier.height(16.dp))
-            content()
-        }
-    }
-}
-
-@Composable
-fun AppearanceSection(onNavigateToThemeSelector: () -> Unit) {
-    val currentStyle = LocalThemeStyle.current
-    val label = when (currentStyle) {
-        ThemeStyle.Glass -> "Default Glass"
-        ThemeStyle.Solid -> "Flat Solid"
-    }
-
-    SettingsSection(title = "Appearance") {
-        AppCard(
-            borderRadius = 16.dp,
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { onNavigateToThemeSelector() }
+                .padding(RemindMeThemeTokens.spacing.cardPadding),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .size(SizeTokens.avatarSm)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+                contentAlignment = Alignment.Center
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Theme Appearance", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                    Text("Glass: blurred backgrounds | Solid: flat colors", color = TextSecondary, fontSize = 12.sp)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, color = Accent500, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    AppIcon(iconRes = AppIcons.ChevronRight, color = TextTertiary, size = 18.dp)
-                }
+                RemindMeIcon(
+                    iconRes = AppIcons.WbSunny,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    size = SizeTokens.iconSm
+                )
             }
+            Spacer(modifier = Modifier.width(SpacingTokens.md))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.settings_appearance_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(
+                        R.string.settings_appearance_summary_format,
+                        modeLabel,
+                        paletteLabel
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            RemindMeIcon(
+                iconRes = AppIcons.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                size = SizeTokens.iconSm
+            )
         }
     }
 }
 
 @Composable
-fun TelegramSection(uiState: SettingsUiState, viewModel: SettingsViewModel) {
-    SettingsSection("Telegram Bot Setup") {
-        Text(
-            "1. Message @BotFather on Telegram.\n2. Send /newbot and follow instructions.\n3. Copy the HTTP API Token and paste it below.",
-            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp),
-            color = TextSecondary
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-
-        if (uiState.isLoadingTelegram) {
-            Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                Spinner()
-            }
-        } else if (uiState.hasTelegramToken) {
-            AppCard(borderRadius = 16.dp) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Saved Token", fontSize = 12.sp, color = TextSecondary, fontWeight = FontWeight.Medium)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(uiState.maskedTelegramToken, fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = TextPrimary)
-                        if (uiState.botUsername != null) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text("@${uiState.botUsername}", color = Accent500, fontSize = 13.sp)
-                        }
-                    }
-                    IconButton(onClick = { viewModel.deleteTelegramToken() }) {
-                        AppIcon(iconRes = AppIcons.Delete, contentDescription = "Delete", tint = StateDanger)
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("To update your token, delete the existing one first.", color = TextTertiary, fontSize = 12.sp)
-            Spacer(modifier = Modifier.height(24.dp))
-            HorizontalDivider(color = BorderSubtle)
-            Spacer(modifier = Modifier.height(16.dp))
-            Text("Chat ID", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
-            Spacer(modifier = Modifier.height(8.dp))
+private fun TelegramSection(
+    uiState: SettingsUiState,
+    viewModel: SettingsViewModel
+) {
+    val extended = RemindMeThemeTokens.extendedColors
+    RemindMeSectionCard(title = stringResource(R.string.settings_telegram_title)) {
+        Column(verticalArrangement = Arrangement.spacedBy(SpacingTokens.md)) {
             Text(
-                "Send /start to your bot on Telegram, then tap Detect — or paste your Chat ID manually.",
-                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp),
-                color = TextSecondary
+                text = stringResource(R.string.settings_telegram_steps),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(modifier = Modifier.height(12.dp))
 
-            if (uiState.hasChatId) {
-                AppCard(borderRadius = 16.dp) {
+            if (uiState.isLoadingTelegram) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(SpacingTokens.lg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    RemindMeLoadingIndicator(size = SizeTokens.iconXl)
+                }
+            } else if (uiState.hasTelegramToken) {
+                RemindMeCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                ) {
                     Row(
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(SpacingTokens.md),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Saved Chat ID", fontSize = 12.sp, color = TextSecondary, fontWeight = FontWeight.Medium)
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(uiState.maskedChatId, fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = TextPrimary)
+                            Text(
+                                text = stringResource(R.string.settings_telegram_saved_token),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(SpacingTokens.xxs))
+                            Text(
+                                text = uiState.maskedTelegramToken,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            if (!uiState.botUsername.isNullOrBlank()) {
+                                Spacer(modifier = Modifier.height(SpacingTokens.xxs))
+                                Text(
+                                    text = "@${uiState.botUsername}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
-                        AppIcon(iconRes = AppIcons.CheckCircle, contentDescription = "Checked", tint = StateSuccess)
+                        RemindMeIconButton(
+                            onClick = { viewModel.deleteTelegramToken() },
+                            iconRes = AppIcons.Delete,
+                            contentDescription = stringResource(R.string.action_delete),
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+
+                Text(
+                    text = stringResource(R.string.settings_telegram_update_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                Text(
+                    text = stringResource(R.string.settings_telegram_chat_id),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.settings_telegram_chat_id_steps),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                if (uiState.hasChatId) {
+                    RemindMeCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(SpacingTokens.md),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.settings_telegram_saved_chat_id),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = uiState.maskedChatId,
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            RemindMeIcon(
+                                iconRes = AppIcons.CheckCircle,
+                                contentDescription = stringResource(R.string.settings_telegram_verified_cd),
+                                tint = extended.success,
+                                size = SizeTokens.iconLg
+                            )
+                        }
+                    }
+                } else {
+                    var chatId by remember { mutableStateOf("") }
+                    RemindMeTextField(
+                        value = chatId,
+                        onValueChange = { chatId = it },
+                        placeholder = stringResource(R.string.settings_telegram_chat_placeholder)
+                    )
+                    if (LocalDensity.current.fontScale >= 1.5f) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
+                        ) {
+                            RemindMeTonalButton(
+                                onClick = { viewModel.detectChatId() },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                RemindMeIcon(
+                                    iconRes = AppIcons.WifiTethering,
+                                    contentDescription = null,
+                                    size = SizeTokens.iconSm
+                                )
+                                Spacer(modifier = Modifier.width(SpacingTokens.xs))
+                                Text(text = stringResource(R.string.settings_telegram_detect))
+                            }
+                            RemindMePrimaryButton(
+                                onClick = { viewModel.saveChatId(chatId) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                RemindMeIcon(
+                                    iconRes = AppIcons.Save,
+                                    contentDescription = null,
+                                    size = SizeTokens.iconSm
+                                )
+                                Spacer(modifier = Modifier.width(SpacingTokens.xs))
+                                Text(text = stringResource(R.string.action_save))
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
+                        ) {
+                            RemindMeTonalButton(
+                                onClick = { viewModel.detectChatId() },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                RemindMeIcon(
+                                    iconRes = AppIcons.WifiTethering,
+                                    contentDescription = null,
+                                    size = SizeTokens.iconSm
+                                )
+                                Spacer(modifier = Modifier.width(SpacingTokens.xs))
+                                Text(text = stringResource(R.string.settings_telegram_detect))
+                            }
+                            RemindMePrimaryButton(
+                                onClick = { viewModel.saveChatId(chatId) },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                RemindMeIcon(
+                                    iconRes = AppIcons.Save,
+                                    contentDescription = null,
+                                    size = SizeTokens.iconSm
+                                )
+                                Spacer(modifier = Modifier.width(SpacingTokens.xs))
+                                Text(text = stringResource(R.string.action_save))
+                            }
+                        }
                     }
                 }
             } else {
-                var chatId by remember { mutableStateOf("") }
-                AppTextField(
-                    value = chatId,
-                    onValueChange = { chatId = it },
-                    placeholder = "e.g. 123456789",
-                    modifier = Modifier.fillMaxWidth()
+                var token by remember { mutableStateOf("") }
+                RemindMeTextField(
+                    value = token,
+                    onValueChange = { token = it },
+                    placeholder = stringResource(R.string.settings_telegram_token_placeholder)
                 )
-                Spacer(modifier = Modifier.height(12.dp))
-                Row {
-                    AppButton(
-                        onClick = { viewModel.detectChatId() },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        AppIcon(iconRes = AppIcons.WifiTethering, color = Color.White, size = 18.dp)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Detect Chat ID", fontSize = 14.sp)
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    AppButton(
-                        onClick = { viewModel.saveChatId(chatId) },
-                        modifier = Modifier.weight(1f),
-                        tint = Accent500
-                    ) {
-                        AppIcon(iconRes = AppIcons.Save, color = Color.White, size = 18.dp)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Save", fontSize = 14.sp)
-                    }
+                RemindMePrimaryButton(
+                    onClick = { viewModel.saveTelegramToken(token) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    RemindMeIcon(
+                        iconRes = AppIcons.Save,
+                        contentDescription = null,
+                        size = SizeTokens.iconSm
+                    )
+                    Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                    Text(text = stringResource(R.string.settings_telegram_save_token))
                 }
-            }
-        } else {
-            var token by remember { mutableStateOf("") }
-            AppTextField(
-                value = token,
-                onValueChange = { token = it },
-                placeholder = "123456789:ABCdefGHIjklmNOPqrstUVwxyZ",
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            AppButton(
-                onClick = { viewModel.saveTelegramToken(token) },
-                modifier = Modifier.fillMaxWidth(),
-                tint = Accent500
-            ) {
-                AppIcon(iconRes = AppIcons.Save, color = Color.White, size = 18.dp)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Save Token", fontSize = 14.sp)
             }
         }
     }
 }
 
 @Composable
-fun TimezoneSection(uiState: SettingsUiState, viewModel: SettingsViewModel) {
-    SettingsSection("Timezone") {
-        Text("Used to resolve reminder times.", color = TextSecondary, fontSize = 13.sp)
-        Spacer(modifier = Modifier.height(12.dp))
-
-        var showPicker by remember { mutableStateOf(false) }
-        val timezones = listOf(
+private fun TimezoneSection(
+    uiState: SettingsUiState,
+    viewModel: SettingsViewModel
+) {
+    var showPicker by remember { mutableStateOf(false) }
+    val timezones = remember {
+        listOf(
             "UTC", "America/New_York", "America/Chicago", "America/Denver",
             "America/Los_Angeles", "Europe/London", "Europe/Paris", "Europe/Berlin",
             "Europe/Moscow", "Asia/Tokyo", "Asia/Shanghai", "Asia/Kolkata",
             "Australia/Sydney", "Pacific/Auckland"
         )
-        
-        AppCard(
-            borderRadius = 16.dp,
-            modifier = Modifier.fillMaxWidth().clickable { showPicker = true }
-        ) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("Timezone", color = TextPrimary)
-                Text(uiState.timezone, color = Accent500, fontWeight = FontWeight.SemiBold)
-            }
-        }
+    }
 
-        if (showPicker) {
-            BottomSheetPicker(
-                title = "Select timezone",
-                items = timezones,
-                initialSelection = uiState.timezone,
-                onDismiss = { showPicker = false },
-                onSelect = { viewModel.updatePreference("timezone", it) },
-                itemLabel = { it }
-            )
-        }
+    RemindMeSectionCard(
+        title = stringResource(R.string.settings_timezone_title),
+        subtitle = stringResource(R.string.settings_timezone_desc)
+    ) {
+        RemindMePickerTile(
+            label = stringResource(R.string.settings_timezone_title),
+            value = uiState.timezone,
+            onClick = { showPicker = true },
+            leadingIcon = AppIcons.Public
+        )
+    }
+
+    if (showPicker) {
+        PickerBottomSheet(
+            title = stringResource(R.string.settings_timezone_select),
+            items = timezones,
+            selectedItem = uiState.timezone,
+            itemLabel = { it },
+            itemKey = { it },
+            searchable = true,
+            searchPlaceholder = stringResource(R.string.settings_timezone_search),
+            onSelect = { viewModel.updatePreference("timezone", it) },
+            onDismiss = { showPicker = false }
+        )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun NotificationDefaultsSection(uiState: SettingsUiState, viewModel: SettingsViewModel, onNavigateToNotificationHelp: () -> Unit = {}) {
-    SettingsSection("Global Notification Defaults") {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text("These settings will be inherited by new reminders unless you override them per-item.", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.weight(1f))
-            Spacer(modifier = Modifier.width(8.dp))
-            TextButton(
-                onClick = onNavigateToNotificationHelp,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-            ) {
-                AppIcon(iconRes = AppIcons.HelpOutline, modifier = Modifier.size(16.dp), color = Accent500)
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Help", color = Accent500, fontSize = 13.sp)
+private fun NotificationDefaultsSection(
+    uiState: SettingsUiState,
+    viewModel: SettingsViewModel,
+    onNavigateToNotificationHelp: () -> Unit
+) {
+    var showTimingPicker by remember { mutableStateOf(false) }
+    val leadKeys = remember { listOf("at_time", "morning_of", "noon_of", "evening_of", "custom") }
+    val leadDescriptions = mapOf(
+        "at_time" to stringResource(R.string.notif_lead_at_time_desc),
+        "morning_of" to stringResource(R.string.notif_lead_morning_desc),
+        "noon_of" to stringResource(R.string.notif_lead_noon_desc),
+        "evening_of" to stringResource(R.string.notif_lead_evening_desc),
+        "custom" to stringResource(R.string.notif_lead_custom_desc)
+    )
+    val shortLabels = mapOf(
+        "at_time" to stringResource(R.string.notif_lead_at_time_short),
+        "morning_of" to stringResource(R.string.notif_lead_morning_short),
+        "noon_of" to stringResource(R.string.notif_lead_noon_short),
+        "evening_of" to stringResource(R.string.notif_lead_evening_short),
+        "custom" to stringResource(R.string.notif_lead_custom_short)
+    )
+    val nudgeOptions = remember { listOf(1, 2, 4, 8, 12, 24) }
+
+    RemindMeSectionCard(
+        title = stringResource(R.string.settings_defaults_title),
+        subtitle = stringResource(R.string.settings_defaults_desc),
+        headerAction = {
+            RemindMeTextButton(onClick = onNavigateToNotificationHelp) {
+                RemindMeIcon(
+                    iconRes = AppIcons.HelpOutline,
+                    contentDescription = null,
+                    size = SizeTokens.iconXs
+                )
+                Spacer(modifier = Modifier.width(SpacingTokens.xs))
+                Text(text = stringResource(R.string.settings_help))
             }
         }
-        Spacer(modifier = Modifier.height(16.dp))
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)) {
+            RemindMeCard(
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = MaterialTheme.colorScheme.surfaceContainer
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    RemindMeSwitchRow(
+                        title = stringResource(R.string.settings_defaults_email),
+                        checked = uiState.emailEnabled,
+                        iconRes = AppIcons.Email,
+                        onCheckedChange = { viewModel.updatePreference("default_channel_email", it) }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    RemindMeSwitchRow(
+                        title = stringResource(R.string.settings_defaults_push),
+                        checked = uiState.pushEnabled,
+                        iconRes = AppIcons.Notifications,
+                        onCheckedChange = { viewModel.updatePreference("default_channel_push", it) }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    RemindMeSwitchRow(
+                        title = stringResource(R.string.settings_defaults_telegram),
+                        checked = uiState.telegramEnabled,
+                        iconRes = AppIcons.Send,
+                        onCheckedChange = { viewModel.updatePreference("default_channel_telegram", it) }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    RemindMeSwitchRow(
+                        title = stringResource(R.string.settings_defaults_in_app),
+                        checked = uiState.inAppEnabled,
+                        iconRes = AppIcons.Smartphone,
+                        onCheckedChange = { viewModel.updatePreference("default_channel_in_app", it) }
+                    )
+                }
+            }
 
-        GlassSwitchGroup(
-            listOf(
-                Triple("Email Notifications", uiState.emailEnabled) { checked: Boolean -> viewModel.updatePreference("default_channel_email", checked) },
-                Triple("Push Notifications", uiState.pushEnabled) { checked: Boolean -> viewModel.updatePreference("default_channel_push", checked) },
-                Triple("Telegram Notifications", uiState.telegramEnabled) { checked: Boolean -> viewModel.updatePreference("default_channel_telegram", checked) },
-                Triple("In-App Notifications", uiState.inAppEnabled) { checked: Boolean -> viewModel.updatePreference("default_channel_in_app", checked) }
+            Spacer(modifier = Modifier.height(SpacingTokens.xs))
+
+            RemindMePickerTile(
+                label = stringResource(R.string.settings_default_timing),
+                value = shortLabels[uiState.defaultLeadTime] ?: uiState.defaultLeadTime,
+                onClick = { showTimingPicker = true },
+                leadingIcon = AppIcons.AccessTime
             )
-        )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        Text("Default Timing", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-        Spacer(modifier = Modifier.height(8.dp))
 
-        var showTimingPicker by remember { mutableStateOf(false) }
-        val timings = listOf(
-            "at_time" to "At time of event: Fires at 12:00 PM on the event date.",
-            "morning_of" to "Morning of: Fires at 09:00 AM in your timezone.",
-            "noon_of" to "Noon of: Fires at 12:00 PM in your timezone.",
-            "evening_of" to "Evening of: Fires at 18:00 (6:00 PM) in your timezone.",
-            "custom" to "Custom: Any exact time you choose (e.g., 15:00)."
-        )
-        val shortLabels = mapOf(
-            "at_time" to "At time of event (12:00 PM)",
-            "morning_of" to "Morning of (09:00 AM)",
-            "noon_of" to "Noon of (12:00 PM)",
-            "evening_of" to "Evening of (6:00 PM)",
-            "custom" to "Custom Time"
-        )
-        
-        AppCard(
-            borderRadius = 16.dp,
-            modifier = Modifier.fillMaxWidth().clickable { showTimingPicker = true }
-        ) {
+            Spacer(modifier = Modifier.height(SpacingTokens.xs))
+
             Row(
-                modifier = Modifier.padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Default Timing", color = TextPrimary)
                 Text(
-                    text = shortLabels[uiState.defaultLeadTime] ?: (timings.find { it.first == uiState.defaultLeadTime }?.second ?: uiState.defaultLeadTime),
-                    color = Accent500,
-                    fontWeight = FontWeight.SemiBold
+                    text = stringResource(R.string.settings_nudge_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                RemindMeBadgePill(
+                    text = stringResource(R.string.settings_nudge_saved, uiState.nudgeDelayHours),
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
-        }
-
-        if (showTimingPicker) {
-            BottomSheetPicker(
-                title = "Select default timing",
-                items = timings.map { it.first },
-                initialSelection = uiState.defaultLeadTime,
-                onDismiss = { showTimingPicker = false },
-                onSelect = { viewModel.updatePreference("default_lead_time", it) },
-                itemLabel = { id -> timings.find { it.first == id }?.second ?: id }
+            Text(
+                text = stringResource(R.string.settings_nudge_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-        }
 
-        Spacer(modifier = Modifier.height(20.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("Escalation Nudge Delay", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Accent500.copy(alpha = 0.15f))
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm),
+                verticalArrangement = Arrangement.spacedBy(SpacingTokens.xs)
             ) {
-                AppIcon(iconRes = AppIcons.Check, tint = Accent500, modifier = Modifier.size(12.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Saved (${uiState.nudgeDelayHours}h)", color = Accent500, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
-        Spacer(modifier = Modifier.height(4.dp))
-        Text("Time to wait before sending a follow-up nudge if a task is not marked done.", color = TextTertiary, fontSize = 12.sp)
-        Spacer(modifier = Modifier.height(12.dp))
-        
-        val nudgeOptions = listOf(1, 2, 4, 8, 12, 24)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            nudgeOptions.forEach { hours ->
-                val selected = uiState.nudgeDelayHours == hours
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (selected) Accent500 else appControlColor())
-                        .clickable { viewModel.updatePreference("nudge_delay_hours", hours) }
-                        .padding(vertical = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "${hours}h",
-                        color = if (selected) Color.White else TextPrimary,
-                        fontSize = 13.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                nudgeOptions.forEach { hours ->
+                    val isSelected = uiState.nudgeDelayHours == hours
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = { viewModel.updatePreference("nudge_delay_hours", hours) },
+                        label = {
+                            Text(
+                                text = stringResource(R.string.settings_hours_short, hours),
+                                style = MaterialTheme.typography.labelLarge.tabularNumbers()
+                            )
+                        }
                     )
                 }
             }
         }
     }
-}
 
-@Composable
-fun GlassSwitch(title: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    AppCard(borderRadius = 16.dp, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(title, fontWeight = FontWeight.Medium, color = TextPrimary)
-            AppSwitch(checked = checked, onCheckedChange = onCheckedChange)
-        }
+    if (showTimingPicker) {
+        PickerBottomSheet(
+            title = stringResource(R.string.settings_default_timing_select),
+            items = leadKeys,
+            selectedItem = uiState.defaultLeadTime,
+            itemLabel = { leadDescriptions[it] ?: it },
+            itemKey = { it },
+            onSelect = { viewModel.updatePreference("default_lead_time", it) },
+            onDismiss = { showTimingPicker = false }
+        )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun GlassSwitchGroup(rows: List<Triple<String, Boolean, (Boolean) -> Unit>>) {
-    AppCard(borderRadius = 16.dp, modifier = Modifier.fillMaxWidth()) {
-        Column {
-            rows.forEachIndexed { index, (title, checked, onCheckedChange) ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(title, fontWeight = FontWeight.Medium, color = TextPrimary)
-                    AppSwitch(checked = checked, onCheckedChange = onCheckedChange)
-                }
-                if (index != rows.lastIndex) {
-                    androidx.compose.material3.HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        thickness = 1.dp,
-                        color = BorderSubtle
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun TestNotificationsSection(viewModel: SettingsViewModel) {
+private fun TestNotificationsSection(viewModel: SettingsViewModel) {
     val context = LocalContext.current
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+    val permissionToast = stringResource(R.string.settings_notifications_permission_toast)
+    val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (!granted) Toast.makeText(context, "Allow notifications in Android Settings to receive push reminders.", Toast.LENGTH_LONG).show()
+        if (!granted) {
+            Toast.makeText(context, permissionToast, Toast.LENGTH_LONG).show()
+        }
     }
-    fun testPush() {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+
+    fun triggerPushTest() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
         ) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
             viewModel.testChannel("push")
         }
     }
-    SettingsSection("Test Notifications") {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TestButton("Email", AppIcons.Email, Modifier.weight(1f)) { viewModel.testChannel("email") }
-            TestButton("Push", AppIcons.Notifications, Modifier.weight(1f)) { testPush() }
-            TestButton("Telegram", AppIcons.Send, Modifier.weight(1f)) { viewModel.testChannel("telegram") }
+
+    RemindMeSectionCard(title = stringResource(R.string.settings_test_title)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm),
+            verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
+        ) {
+            RemindMeTonalButton(onClick = { viewModel.testChannel("email") }) {
+                RemindMeIcon(iconRes = AppIcons.Email, contentDescription = null, size = SizeTokens.iconSm)
+                Spacer(modifier = Modifier.width(SpacingTokens.xs))
+                Text(text = stringResource(R.string.settings_test_email))
+            }
+            RemindMeTonalButton(onClick = ::triggerPushTest) {
+                RemindMeIcon(iconRes = AppIcons.Notifications, contentDescription = null, size = SizeTokens.iconSm)
+                Spacer(modifier = Modifier.width(SpacingTokens.xs))
+                Text(text = stringResource(R.string.settings_test_push))
+            }
+            RemindMeTonalButton(onClick = { viewModel.testChannel("telegram") }) {
+                RemindMeIcon(iconRes = AppIcons.Send, contentDescription = null, size = SizeTokens.iconSm)
+                Spacer(modifier = Modifier.width(SpacingTokens.xs))
+                Text(text = stringResource(R.string.settings_test_telegram))
+            }
         }
     }
 }
 
 @Composable
-fun TestButton(label: String, icon: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    AppButton(
-        onClick = onClick,
-        modifier = modifier.height(48.dp),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp)
-    ) {
-        AppIcon(iconRes = icon, color = TextPrimary, size = 16.dp)
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(label, fontSize = 12.sp, maxLines = 1)
-    }
-}
-
-@Composable
-fun DeliveryLogSection(uiState: SettingsUiState) {
-    fun formatDeliveryTime(value: String?): String {
-        if (value.isNullOrBlank()) return ""
-        return runCatching {
-            val instant = Instant.parse(value)
-            val zone = runCatching { ZoneId.of(uiState.timezone) }.getOrDefault(ZoneId.systemDefault())
-            DateTimeFormatter.ofPattern("MMM d, HH:mm").withZone(zone).format(instant)
-        }.getOrElse {
-            value.replace("T", " ").take(16)
-        }
+private fun DeliveryLogSection(uiState: SettingsUiState) {
+    val extended = RemindMeThemeTokens.extendedColors
+    val formatter = remember(uiState.timezone) {
+        val zone = runCatching { ZoneId.of(uiState.timezone) }.getOrDefault(ZoneId.systemDefault())
+        DateTimeFormatter.ofPattern("MMM d, HH:mm").withZone(zone)
     }
 
-    SettingsSection("Recent Deliveries") {
+    RemindMeSectionCard(title = stringResource(R.string.settings_deliveries_title)) {
         if (uiState.deliveryLogs.isEmpty()) {
-            Text("No delivery history yet.", color = TextSecondary, fontSize = 13.sp)
+            Text(
+                text = stringResource(R.string.settings_deliveries_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         } else {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)) {
                 uiState.deliveryLogs.forEach { log ->
-                    val color = when (log.status) {
-                        "sent" -> StateSuccess
-                        "failed" -> StateDanger
-                        else -> TextTertiary
+                    val statusColor = when (log.status) {
+                        "sent" -> extended.success
+                        "failed" -> MaterialTheme.colorScheme.error
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
                     }
-                    Row(
-                        modifier = Modifier.padding(bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text("${log.channel} · ${log.status}", modifier = Modifier.weight(1f), fontSize = 13.sp, color = TextPrimary)
-                        val displayTime = formatDeliveryTime(log.sent_at ?: log.scheduled_for)
-                        if (displayTime.isNotBlank()) {
-                            Text(displayTime, fontSize = 11.sp, color = TextTertiary, fontFamily = FontFamily.Monospace)
+                    val rawTime = log.sent_at ?: log.scheduled_for
+                    val formattedTime = rawTime?.takeIf { it.isNotBlank() }?.let { raw ->
+                        runCatching { formatter.format(Instant.parse(raw)) }
+                            .getOrElse { raw.replace("T", " ").take(16) }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(SpacingTokens.xxs)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(SizeTokens.statusDotSize)
+                                    .clip(CircleShape)
+                                    .background(statusColor)
+                            )
+                            Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                            Text(
+                                text = stringResource(
+                                    R.string.settings_delivery_entry,
+                                    localizedChannelLabel(log.channel.orEmpty()),
+                                    localizedDeliveryStatusLabel(log.status)
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (!formattedTime.isNullOrBlank()) {
+                                Text(
+                                    text = formattedTime,
+                                    style = MaterialTheme.typography.labelSmall.tabularNumbers(),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
-                    }
-                    if (!log.error_message.isNullOrBlank()) {
-                        Text(
-                            log.error_message,
-                            color = StateDanger.copy(alpha = 0.82f),
-                            fontSize = 11.sp,
-                            modifier = Modifier.padding(start = 20.dp, bottom = 8.dp)
-                        )
+                        if (!log.error_message.isNullOrBlank()) {
+                            Text(
+                                text = log.error_message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(start = SpacingTokens.lg)
+                            )
+                        }
                     }
                 }
             }
@@ -619,133 +785,158 @@ fun DeliveryLogSection(uiState: SettingsUiState) {
 }
 
 @Composable
-fun CalendarSubscriptionSection(uiState: SettingsUiState, viewModel: SettingsViewModel) {
+private fun CalendarSubscriptionSection(
+    uiState: SettingsUiState,
+    viewModel: SettingsViewModel
+) {
     val context = LocalContext.current
     val webcalUrl = uiState.calendarWebcalUrl
     var showManualGuide by remember { mutableStateOf(false) }
+    val copiedMessage = stringResource(R.string.settings_calendar_copied)
+    val noAppMessage = stringResource(R.string.settings_calendar_no_app)
 
-    SettingsSection("Calendar subscription") {
-        Text(
-            "Subscribe once and birthdays you add in RemindME will appear in Google Calendar or Outlook.",
-            color = TextSecondary,
-            fontSize = 13.sp
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-
+    RemindMeSectionCard(
+        title = stringResource(R.string.settings_calendar_title),
+        subtitle = stringResource(R.string.settings_calendar_desc)
+    ) {
         if (webcalUrl == null) {
-            Text(
-                if (uiState.isLoadingCalendar) "Preparing your private calendar link…" else "Calendar link unavailable. Check your connection and retry.",
-                color = TextTertiary,
-                fontSize = 13.sp
-            )
-            if (!uiState.isLoadingCalendar) {
-                Spacer(modifier = Modifier.height(12.dp))
-                AppButton(
-                    onClick = { viewModel.loadCalendarFeed() },
-                    modifier = Modifier.fillMaxWidth().height(48.dp)
-                ) {
-                    AppIcon(iconRes = AppIcons.Refresh, color = TextPrimary, size = 18.dp)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Retry", color = TextPrimary)
+            Column(verticalArrangement = Arrangement.spacedBy(SpacingTokens.md)) {
+                Text(
+                    text = if (uiState.isLoadingCalendar) {
+                        stringResource(R.string.settings_calendar_loading)
+                    } else {
+                        stringResource(R.string.settings_calendar_unavailable)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (!uiState.isLoadingCalendar) {
+                    RemindMeTonalButton(
+                        onClick = { viewModel.loadCalendarFeed() },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        RemindMeIcon(
+                            iconRes = AppIcons.Refresh,
+                            contentDescription = null,
+                            size = SizeTokens.iconSm
+                        )
+                        Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                        Text(text = stringResource(R.string.action_retry))
+                    }
                 }
             }
         } else {
-            AppCard(borderRadius = 16.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)) {
+                RemindMeCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                ) {
+                    Text(
+                        text = webcalUrl,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(SpacingTokens.md)
+                    )
+                }
+
+                // Uses M3 primary button default onPrimary contentColor (fixes legacy Accent500-on-Accent500 bug).
+                RemindMePrimaryButton(
+                    onClick = {
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("RemindME calendar", webcalUrl))
+                        viewModel.showMessage(copiedMessage)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    RemindMeIcon(
+                        iconRes = AppIcons.ContentCopy,
+                        contentDescription = null,
+                        size = SizeTokens.iconSm
+                    )
+                    Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                    Text(text = stringResource(R.string.settings_calendar_copy))
+                }
+
+                RemindMeTonalButton(
+                    onClick = {
+                        val webcalIntent = Intent(Intent.ACTION_VIEW, webcalUrl.toUri())
+                        val handler = context.packageManager.queryIntentActivities(
+                            webcalIntent,
+                            PackageManager.MATCH_DEFAULT_ONLY
+                        ).firstOrNull { info ->
+                            val pkg = info.activityInfo.packageName.lowercase()
+                            pkg.contains("calendar") || pkg.contains("outlook")
+                        }
+                        if (handler == null) {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("RemindME calendar", webcalUrl))
+                            viewModel.showMessage(noAppMessage)
+                            showManualGuide = true
+                        } else {
+                            webcalIntent.setPackage(handler.activityInfo.packageName)
+                            runCatching { context.startActivity(webcalIntent) }
+                                .onFailure { showManualGuide = true }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    RemindMeIcon(
+                        iconRes = AppIcons.OpenInNew,
+                        contentDescription = null,
+                        size = SizeTokens.iconSm
+                    )
+                    Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                    Text(text = stringResource(R.string.settings_calendar_open))
+                }
+
+                RemindMeTextButton(
+                    onClick = { viewModel.rotateCalendarFeed() },
+                    enabled = !uiState.isLoadingCalendar,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_calendar_regenerate),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
                 Text(
-                    webcalUrl,
-                    color = TextSecondary,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                    modifier = Modifier.padding(14.dp)
+                    text = stringResource(R.string.settings_calendar_google_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.settings_calendar_google_steps),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Text(
+                    text = stringResource(R.string.settings_calendar_outlook_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.settings_calendar_outlook_steps),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Spacer(modifier = Modifier.height(12.dp))
-            AppButton(
-                onClick = {
-                    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("RemindME calendar", webcalUrl))
-                    viewModel.showMessage("Calendar link copied")
-                },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                tint = Accent500
-            ) {
-                AppIcon(iconRes = AppIcons.ContentCopy, color = Accent500, size = 18.dp)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Copy webcal link", color = TextPrimary)
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            AppButton(
-                onClick = {
-                    val webcalIntent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(webcalUrl))
-                    val calendarHandler = context.packageManager.queryIntentActivities(
-                        webcalIntent,
-                        android.content.pm.PackageManager.MATCH_DEFAULT_ONLY
-                    ).firstOrNull { info ->
-                        val packageName = info.activityInfo.packageName.lowercase()
-                        packageName.contains("calendar") || packageName.contains("outlook")
-                    }
-                    if (calendarHandler == null) {
-                        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("RemindME calendar", webcalUrl))
-                        viewModel.showMessage("No calendar app accepted webcal; link copied")
-                        showManualGuide = true
-                    } else {
-                        webcalIntent.setPackage(calendarHandler.activityInfo.packageName)
-                        runCatching { context.startActivity(webcalIntent) }.onFailure {
-                            showManualGuide = true
-                        }
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().height(48.dp)
-            ) {
-                AppIcon(iconRes = AppIcons.OpenInNew, color = TextPrimary, size = 18.dp)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Open calendar app", color = TextPrimary)
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            TextButton(
-                onClick = { viewModel.rotateCalendarFeed() },
-                enabled = !uiState.isLoadingCalendar,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Regenerate private link", color = StateDanger)
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            HorizontalDivider(color = BorderSubtle)
-            Spacer(modifier = Modifier.height(12.dp))
-            Text("Google Calendar", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            Text(
-                "1. Open Google Calendar. 2. Open Other calendars and choose Add by URL. 3. Paste the webcal link and add the calendar.",
-                color = TextSecondary,
-                fontSize = 12.sp,
-                lineHeight = 18.sp
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            Text("Outlook Calendar", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            Text(
-                "1. Open Outlook Calendar. 2. Choose Add calendar and Subscribe from web. 3. Paste the webcal link and subscribe.",
-                color = TextSecondary,
-                fontSize = 12.sp,
-                lineHeight = 18.sp
-            )
         }
     }
 
     if (showManualGuide) {
         AlertDialog(
             onDismissRequest = { showManualGuide = false },
-            containerColor = appSurfaceColor(elevated = true),
-            titleContentColor = TextPrimary,
-            textContentColor = TextSecondary,
-            title = { Text("Connect your calendar", color = TextPrimary) },
-            text = {
-                Text(
-                    "The installed calendar app does not accept webcal links automatically. The private link is already copied.\n\nGoogle Calendar\n1. Open Google Calendar.\n2. Open Other calendars and choose Add by URL.\n3. Paste the link and add the calendar.\n\nOutlook Calendar\n1. Open Outlook Calendar.\n2. Choose Add calendar and Subscribe from web.\n3. Paste the link and subscribe."
-                )
-            },
+            shape = ShapeTokens.extraLarge,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            title = { Text(text = stringResource(R.string.settings_calendar_manual_title)) },
+            text = { Text(text = stringResource(R.string.settings_calendar_manual_body)) },
             confirmButton = {
-                TextButton(onClick = { showManualGuide = false }) {
-                    Text("Got it", color = Accent500)
+                RemindMeTextButton(onClick = { showManualGuide = false }) {
+                    Text(text = stringResource(R.string.settings_got_it))
                 }
             }
         )
@@ -753,422 +944,344 @@ fun CalendarSubscriptionSection(uiState: SettingsUiState, viewModel: SettingsVie
 }
 
 @Composable
-fun AccountSection(viewModel: SettingsViewModel, onNavigateHome: () -> Unit, onNavigateToLogin: () -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val uiState by viewModel.uiState.collectAsState()
+private fun AccountSection(
+    uiState: SettingsUiState,
+    viewModel: SettingsViewModel,
+    onNavigateToLogin: () -> Unit
+) {
+    val context = LocalContext.current
     var showClearCacheConfirm by remember { mutableStateOf(false) }
+    val contactsPermissionToast = stringResource(R.string.settings_contacts_permission_toast)
+
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri -> uri?.let { viewModel.exportData(context, it) } }
+
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let { viewModel.importData(context, it) } }
+
     val contactsPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) viewModel.importAllContacts(context)
-        else Toast.makeText(context, "Allow Contacts access to import birthdays.", Toast.LENGTH_LONG).show()
+        else Toast.makeText(context, contactsPermissionToast, Toast.LENGTH_LONG).show()
     }
-    SettingsSection("Account") {
-        Text("Export your data or sign out on all devices.", color = TextSecondary, fontSize = 13.sp)
-        Spacer(modifier = Modifier.height(16.dp))
 
-        AppButton(
-            onClick = { viewModel.checkForUpdate(context) },
-            modifier = Modifier.fillMaxWidth().height(48.dp)
-        ) {
-            AppIcon(iconRes = AppIcons.Update, modifier = Modifier.size(18.dp), color = TextPrimary)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Check for Updates", color = TextPrimary)
-        }
-        Spacer(modifier = Modifier.height(12.dp))
-
-        AppButton(
-            onClick = { exportLauncher.launch("remindme-export-${java.time.LocalDate.now()}.json") },
-            modifier = Modifier.fillMaxWidth().height(48.dp)
-        ) {
-            AppIcon(iconRes = AppIcons.Download, modifier = Modifier.size(18.dp), color = TextPrimary)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Export Data (JSON)", color = TextPrimary)
-        }
-        Spacer(modifier = Modifier.height(12.dp))
-
-        AppButton(
-            onClick = { importLauncher.launch(arrayOf("application/json")) },
-            modifier = Modifier.fillMaxWidth().height(48.dp)
-        ) {
-            AppIcon(iconRes = AppIcons.UploadFile, modifier = Modifier.size(18.dp), color = TextPrimary)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Import JSON", color = TextPrimary)
-        }
-        Spacer(modifier = Modifier.height(12.dp))
-
-        AppButton(
-            onClick = {
-                if (!uiState.isImportingContacts) {
-                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
-                        viewModel.importAllContacts(context)
-                    } else {
-                        contactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
-                    }
-                }
-            },
-            enabled = !uiState.isImportingContacts,
-            modifier = Modifier.fillMaxWidth().height(48.dp)
-        ) {
-            if (uiState.isImportingContacts) {
-                Spinner(size = 18.dp)
-            } else {
-                AppIcon(iconRes = AppIcons.People, modifier = Modifier.size(18.dp), color = TextPrimary)
+    RemindMeSectionCard(
+        title = stringResource(R.string.settings_account_title),
+        subtitle = stringResource(R.string.settings_account_desc)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)) {
+            RemindMeTonalButton(
+                onClick = { viewModel.checkForUpdate(context) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                RemindMeIcon(iconRes = AppIcons.Update, contentDescription = null, size = SizeTokens.iconSm)
+                Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                Text(text = stringResource(R.string.settings_check_updates))
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(if (uiState.isImportingContacts) "Importing contacts…" else "Import from Contacts", color = TextPrimary)
-        }
-        Text(
-            "Imports all device contacts that include birthday information. Contacts without birthdays are skipped; duplicates are skipped.",
-            color = TextTertiary,
-            fontSize = 11.sp,
-            lineHeight = 16.sp,
-            modifier = Modifier.padding(top = 8.dp)
-        )
-        Spacer(modifier = Modifier.height(12.dp))
 
-        AppButton(
-            onClick = { showClearCacheConfirm = true },
-            modifier = Modifier.fillMaxWidth().height(48.dp)
-        ) {
-            AppIcon(iconRes = AppIcons.Refresh, modifier = Modifier.size(18.dp), color = TextPrimary)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Clear Local Cache & Reset", color = TextPrimary)
-        }
-        Text(
-            "Clears locally cached reminders, offline queues, and local session caches without needing to clear app data in system settings.",
-            color = TextTertiary,
-            fontSize = 11.sp,
-            lineHeight = 16.sp,
-            modifier = Modifier.padding(top = 8.dp)
-        )
-        Spacer(modifier = Modifier.height(12.dp))
+            RemindMeTonalButton(
+                onClick = { exportLauncher.launch("remindme-export-${LocalDate.now()}.json") },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                RemindMeIcon(iconRes = AppIcons.Download, contentDescription = null, size = SizeTokens.iconSm)
+                Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                Text(text = stringResource(R.string.settings_export_json))
+            }
 
-        AppButton(
-            onClick = { viewModel.signOut(onNavigateToLogin) },
-            modifier = Modifier.fillMaxWidth().height(48.dp)
-        ) {
-            AppIcon(iconRes = AppIcons.Logout, modifier = Modifier.size(18.dp), color = TextPrimary)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Sign Out (This Device)", color = TextPrimary)
-        }
-        Spacer(modifier = Modifier.height(12.dp))
+            RemindMeTonalButton(
+                onClick = { importLauncher.launch(arrayOf("application/json")) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                RemindMeIcon(iconRes = AppIcons.UploadFile, contentDescription = null, size = SizeTokens.iconSm)
+                Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                Text(text = stringResource(R.string.settings_import_json))
+            }
 
-        AppButton(
-            onClick = { viewModel.signOutAllDevices(onNavigateToLogin) },
-            modifier = Modifier.fillMaxWidth().height(48.dp)
-        ) {
-            AppIcon(iconRes = AppIcons.PhonelinkErase, modifier = Modifier.size(18.dp), color = TextPrimary)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Sign Out All Devices", color = TextPrimary)
-        }
-
-        if (showClearCacheConfirm) {
-            AlertDialog(
-                onDismissRequest = { showClearCacheConfirm = false },
-                containerColor = com.remindme.app.ui.theme.BgElevated,
-                title = { Text("Clear Local Cache?", color = TextPrimary) },
-                text = {
-                    Text(
-                        "This will wipe all locally stored reminders, pending offline actions, and cached session tokens. Any unsaved offline changes will be discarded.",
-                        color = TextSecondary
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        showClearCacheConfirm = false
-                        viewModel.clearLocalCache { onNavigateToLogin() }
-                    }) {
-                        Text("Clear & Reset", color = com.remindme.app.ui.theme.StateDanger)
+            RemindMeTonalButton(
+                onClick = {
+                    if (!uiState.isImportingContacts) {
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) ==
+                            PackageManager.PERMISSION_GRANTED
+                        ) {
+                            viewModel.importAllContacts(context)
+                        } else {
+                            contactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
+                        }
                     }
                 },
-                dismissButton = {
-                    TextButton(onClick = { showClearCacheConfirm = false }) {
-                        Text("Cancel", color = TextSecondary)
-                    }
+                enabled = !uiState.isImportingContacts,
+                loading = uiState.isImportingContacts,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (!uiState.isImportingContacts) {
+                    RemindMeIcon(iconRes = AppIcons.People, contentDescription = null, size = SizeTokens.iconSm)
+                    Spacer(modifier = Modifier.width(SpacingTokens.sm))
                 }
+                Text(
+                    text = stringResource(
+                        if (uiState.isImportingContacts) {
+                            R.string.settings_importing_contacts
+                        } else {
+                            R.string.settings_import_contacts
+                        }
+                    )
+                )
+            }
+            Text(
+                text = stringResource(R.string.settings_import_contacts_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            RemindMeOutlinedButton(
+                onClick = { showClearCacheConfirm = true },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                RemindMeIcon(iconRes = AppIcons.Refresh, contentDescription = null, size = SizeTokens.iconSm)
+                Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                Text(text = stringResource(R.string.settings_clear_cache))
+            }
+            Text(
+                text = stringResource(R.string.settings_clear_cache_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            RemindMeOutlinedButton(
+                onClick = { viewModel.signOut(onNavigateToLogin) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                RemindMeIcon(iconRes = AppIcons.Logout, contentDescription = null, size = SizeTokens.iconSm)
+                Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                Text(text = stringResource(R.string.settings_sign_out))
+            }
+
+            RemindMeOutlinedButton(
+                onClick = { viewModel.signOutAllDevices(onNavigateToLogin) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                RemindMeIcon(iconRes = AppIcons.PhonelinkErase, contentDescription = null, size = SizeTokens.iconSm)
+                Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                Text(text = stringResource(R.string.settings_sign_out_all))
+            }
         }
+    }
+
+    if (showClearCacheConfirm) {
+        RemindMeConfirmDialog(
+            title = stringResource(R.string.settings_clear_cache_title),
+            message = stringResource(R.string.settings_clear_cache_body),
+            confirmText = stringResource(R.string.settings_clear_cache_confirm),
+            isDestructive = true,
+            onConfirm = {
+                showClearCacheConfirm = false
+                viewModel.clearLocalCache { onNavigateToLogin() }
+            },
+            onDismiss = { showClearCacheConfirm = false }
+        )
     }
 }
 
 @Composable
-fun AboutSupportSection() {
+private fun AboutSupportSection() {
     val context = LocalContext.current
-    val webBase = com.remindme.app.BuildConfig.WEB_API_URL.trimEnd('/')
+    val webBase = BuildConfig.WEB_API_URL.trimEnd('/')
+    val unableOpenMsg = stringResource(R.string.settings_unable_open_link)
+    val shareTitle = stringResource(R.string.settings_share_title)
+    val shareBody = stringResource(R.string.settings_share_body, webBase)
+    val unableShareMsg = stringResource(R.string.settings_unable_share)
+    val noEmailMsg = stringResource(R.string.settings_no_email_app)
 
     fun openUrl(url: String) {
         runCatching {
-            context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+            context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
         }.onFailure {
-            Toast.makeText(context, "Unable to open link", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, unableOpenMsg, Toast.LENGTH_SHORT).show()
         }
     }
 
-    SettingsSection("About & support") {
-        Text(
-            "RemindME keeps important dates close without making them noisy.",
-            color = TextSecondary,
-            fontSize = 13.sp,
-            lineHeight = 19.sp
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        Text("Version ${com.remindme.app.BuildConfig.VERSION_NAME}", color = TextTertiary, fontSize = 12.sp)
-        Spacer(modifier = Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            AppButton(
-                onClick = {
-                    runCatching {
-                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(android.content.Intent.EXTRA_TEXT, "RemindME — reminders that stay close. $webBase")
-                        }.let { android.content.Intent.createChooser(it, "Share RemindME") })
-                    }.onFailure {
-                        Toast.makeText(context, "Unable to share RemindME", Toast.LENGTH_SHORT).show()
+    RemindMeSectionCard(title = stringResource(R.string.settings_about_title)) {
+        Column(verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)) {
+            Text(
+                text = stringResource(R.string.app_tagline),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = stringResource(R.string.settings_version_format, BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.labelMedium.tabularNumbers(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            val stackAboutButtons = LocalDensity.current.fontScale >= 1.5f
+            val shareAction: () -> Unit = {
+                runCatching {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, shareBody)
                     }
-                },
-                modifier = Modifier.weight(1f).height(46.dp)
-            ) {
-                AppIcon(iconRes = AppIcons.Share, color = TextPrimary, size = 17.dp)
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Share", color = TextPrimary)
+                    context.startActivity(Intent.createChooser(intent, shareTitle))
+                }.onFailure {
+                    Toast.makeText(context, unableShareMsg, Toast.LENGTH_SHORT).show()
+                }
             }
-            AppButton(
-                onClick = {
-                    runCatching {
-                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_SENDTO).apply {
-                            data = android.net.Uri.parse("mailto:kalabhaftu1@gmail.com?subject=RemindME%20feedback")
-                        })
-                    }.onFailure {
-                        Toast.makeText(context, "No email app available", Toast.LENGTH_SHORT).show()
+            val feedbackAction: () -> Unit = {
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_SENDTO).apply {
+                        data = "mailto:kalabhaftu1@gmail.com?subject=RemindME%20feedback".toUri()
+                    })
+                }.onFailure {
+                    Toast.makeText(context, noEmailMsg, Toast.LENGTH_SHORT).show()
+                }
+            }
+
+            if (stackAboutButtons) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
+                ) {
+                    RemindMeTonalButton(
+                        onClick = shareAction,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        RemindMeIcon(iconRes = AppIcons.Share, contentDescription = null, size = SizeTokens.iconSm)
+                        Spacer(modifier = Modifier.width(SpacingTokens.xs))
+                        Text(text = stringResource(R.string.settings_share))
                     }
-                },
-                modifier = Modifier.weight(1f).height(46.dp)
-            ) {
-                AppIcon(iconRes = AppIcons.MailOutline, color = TextPrimary, size = 17.dp)
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Feedback", color = TextPrimary)
-            }
-        }
-        Spacer(modifier = Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = { openUrl("$webBase/terms") }, modifier = Modifier.weight(1f)) {
-                Text("Terms of Service", color = Accent500, fontSize = 12.sp)
-            }
-            TextButton(onClick = { openUrl("$webBase/privacy") }, modifier = Modifier.weight(1f)) {
-                Text("Privacy Policy", color = Accent500, fontSize = 12.sp)
+                    RemindMeTonalButton(
+                        onClick = feedbackAction,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        RemindMeIcon(iconRes = AppIcons.MailOutline, contentDescription = null, size = SizeTokens.iconSm)
+                        Spacer(modifier = Modifier.width(SpacingTokens.xs))
+                        Text(text = stringResource(R.string.settings_feedback))
+                    }
+                    RemindMeTextButton(
+                        onClick = { openUrl("$webBase/terms") },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(text = stringResource(R.string.settings_terms))
+                    }
+                    RemindMeTextButton(
+                        onClick = { openUrl("$webBase/privacy") },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(text = stringResource(R.string.settings_privacy))
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
+                ) {
+                    RemindMeTonalButton(
+                        onClick = shareAction,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        RemindMeIcon(iconRes = AppIcons.Share, contentDescription = null, size = SizeTokens.iconSm)
+                        Spacer(modifier = Modifier.width(SpacingTokens.xs))
+                        Text(text = stringResource(R.string.settings_share))
+                    }
+
+                    RemindMeTonalButton(
+                        onClick = feedbackAction,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        RemindMeIcon(iconRes = AppIcons.MailOutline, contentDescription = null, size = SizeTokens.iconSm)
+                        Spacer(modifier = Modifier.width(SpacingTokens.xs))
+                        Text(text = stringResource(R.string.settings_feedback))
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
+                ) {
+                    RemindMeTextButton(
+                        onClick = { openUrl("$webBase/terms") },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(text = stringResource(R.string.settings_terms))
+                    }
+                    RemindMeTextButton(
+                        onClick = { openUrl("$webBase/privacy") },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(text = stringResource(R.string.settings_privacy))
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-fun DangerZoneSection(viewModel: SettingsViewModel, onNavigateHome: () -> Unit) {
+private fun DangerZoneSection(
+    viewModel: SettingsViewModel,
+    onNavigateToLogin: () -> Unit
+) {
     var showDeleteConfirmation by remember { mutableStateOf(false) }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(StateDanger.copy(alpha = 0.05f))
-            .border(1.dp, StateDanger.copy(alpha = 0.2f), RoundedCornerShape(24.dp))
-            .padding(20.dp)
+
+    RemindMeCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f),
+        border = BorderStroke(SizeTokens.borderHairline, MaterialTheme.colorScheme.error.copy(alpha = 0.4f))
     ) {
-        Column {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(RemindMeThemeTokens.spacing.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(iconRes = AppIcons.Security, contentDescription = null, tint = StateDanger, modifier = Modifier.size(20.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Danger Zone", style = MaterialTheme.typography.titleMedium, color = StateDanger)
+                RemindMeIcon(
+                    iconRes = AppIcons.Security,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    size = SizeTokens.iconMd
+                )
+                Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                Text(
+                    text = stringResource(R.string.settings_danger_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.error
+                )
             }
-            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                "Permanently delete your account, all reminders, and revoke all external tokens. This action cannot be undone.",
-                color = StateDanger.copy(alpha = 0.8f),
-                fontSize = 13.sp
+                text = stringResource(R.string.settings_danger_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(modifier = Modifier.height(16.dp))
-            AppButton(
+            RemindMeDestructiveButton(
                 onClick = { showDeleteConfirmation = true },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                surfaceColor = StateDanger.copy(alpha = 0.2f)
+                modifier = Modifier.fillMaxWidth()
             ) {
-                AppIcon(iconRes = AppIcons.Delete, modifier = Modifier.size(18.dp), color = StateDanger)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Delete Account", color = StateDanger)
+                RemindMeIcon(
+                    iconRes = AppIcons.Delete,
+                    contentDescription = null,
+                    size = SizeTokens.iconSm
+                )
+                Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                Text(text = stringResource(R.string.settings_delete_account))
             }
         }
     }
 
     if (showDeleteConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirmation = false },
-            containerColor = appSurfaceColor(elevated = true),
-            titleContentColor = TextPrimary,
-            textContentColor = TextSecondary,
-            title = { Text("Delete account?", color = TextPrimary) },
-            text = { Text("This permanently deletes your reminders, settings, delivery channels, and account. This cannot be undone.", color = TextSecondary) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showDeleteConfirmation = false
-                    viewModel.deleteAccount(onNavigateHome)
-                }) { Text("Delete", color = StateDanger) }
+        RemindMeConfirmDialog(
+            title = stringResource(R.string.settings_delete_account_title),
+            message = stringResource(R.string.settings_delete_account_body),
+            confirmText = stringResource(R.string.action_delete),
+            isDestructive = true,
+            iconRes = AppIcons.Delete,
+            onConfirm = {
+                showDeleteConfirmation = false
+                viewModel.deleteAccount(onNavigateToLogin)
             },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirmation = false }) { Text("Cancel", color = TextSecondary) }
-            }
+            onDismiss = { showDeleteConfirmation = false }
         )
     }
-}
-
-@Composable
-fun ThemeSelectorScreen(
-    onBack: () -> Unit
-) {
-    val context = LocalContext.current
-    var currentStyle by remember { mutableStateOf(ThemePrefs.getStyle(context)) }
-
-    val listener = remember {
-        android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == "theme_style") {
-                currentStyle = ThemePrefs.getStyle(context)
-            }
-        }
-    }
-
-    androidx.compose.runtime.DisposableEffect(context) {
-        val prefs = context.getSharedPreferences("remindme_prefs", android.content.Context.MODE_PRIVATE)
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose {
-            prefs.unregisterOnSharedPreferenceChangeListener(listener)
-        }
-    }
-
-    CompositionLocalProvider(LocalThemeStyle provides currentStyle) {
-        AppScaffold(
-            appBar = {
-                Row(
-                    modifier = Modifier
-                        .statusBarsPadding()
-                        .padding(top = 8.dp, start = 16.dp, end = 16.dp, bottom = 8.dp)
-                        .fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    CircledBackButton(onClick = onBack)
-                    Spacer(modifier = Modifier.width(12.dp))
-                    TopBar(
-                        title = "Theme Selector",
-                        statusBarsPadding = false,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = "Switch between Glass and Solid theme appearance.",
-                color = TextSecondary,
-                fontSize = 14.sp,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-            )
-            Spacer(modifier = Modifier.height(24.dp))
-
-            ThemeStyle.entries.forEach { style ->
-                val isSelected = currentStyle == style
-                val title = when (style) {
-                    ThemeStyle.Glass -> "Default Glass"
-                    ThemeStyle.Solid -> "Flat Solid"
-                }
-                val desc = when (style) {
-                    ThemeStyle.Glass -> "Semi-transparent panels and subtle glass depth. The default RemindME look."
-                    ThemeStyle.Solid -> "Solid opaque surfaces. Cleaner contrast with flat backgrounds."
-                }
-
-                AppCard(
-                    borderRadius = 24.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 20.dp)
-                        .clickable {
-                            ThemePrefs.setStyle(context, style)
-                        }
-                        .border(
-                            width = 2.dp,
-                            color = if (isSelected) Accent500 else Color.Transparent,
-                            shape = RoundedCornerShape(24.dp)
-                        )
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = title,
-                                fontWeight = FontWeight.Bold,
-                                color = TextPrimary,
-                                fontSize = 16.sp
-                            )
-                            if (isSelected) {
-                                AppIcon(iconRes = AppIcons.CheckCircle, color = Accent500, size = 20.dp)
-                            } else {
-                                AppIcon(iconRes = AppIcons.Circle, color = TextTertiary, size = 20.dp)
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = desc,
-                            color = TextSecondary,
-                            fontSize = 13.sp
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        // Render the mockup using the specific theme style override
-                        CompositionLocalProvider(LocalThemeStyle provides style) {
-                            AppCard(
-                                borderRadius = 16.dp,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(Accent500.copy(alpha = 0.2f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        AppIcon(iconRes = AppIcons.Notifications, color = Accent500, size = 20.dp)
-                                    }
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Column {
-                                        Text("Sample Reminder Card", fontWeight = FontWeight.SemiBold, color = TextPrimary, fontSize = 14.sp)
-                                        Text("Mockup card showing the selected glass style", color = TextSecondary, fontSize = 11.sp)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 }

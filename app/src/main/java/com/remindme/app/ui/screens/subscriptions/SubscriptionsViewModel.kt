@@ -117,4 +117,8 @@ class SubscriptionsViewModel(application: Application) : AndroidViewModel(applic
             }
         }
     }
+
+    fun clearError() {
+        _uiState.update { it.copy(error = null) }
+    }
 }

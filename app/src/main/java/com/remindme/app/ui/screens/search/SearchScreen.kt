@@ -1,30 +1,58 @@
 package com.remindme.app.ui.screens.search
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.remindme.app.R
 import com.remindme.app.domain.models.CategoryType
 import com.remindme.app.domain.models.ReminderItem
-import com.remindme.app.ui.components.AppScaffold
-import com.remindme.app.ui.components.AppCard
-import com.remindme.app.ui.components.AppIcon
-import com.remindme.app.ui.components.AppIcons
-import com.remindme.app.ui.components.Spinner
-import com.remindme.app.ui.components.AppTextField
-import com.remindme.app.ui.components.CircledBackButton
-import com.remindme.app.ui.components.AppPullToRefresh
-import com.remindme.app.ui.theme.*
+import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
+import com.remindme.app.ui.designsystem.tokens.AppIcons
+import com.remindme.app.ui.designsystem.components.RemindMeEmptyState
+import com.remindme.app.ui.designsystem.components.RemindMeErrorSnackbarHost
+import com.remindme.app.ui.designsystem.components.RemindMeIcon
+import com.remindme.app.ui.designsystem.components.RemindMeIconButton
+import com.remindme.app.ui.designsystem.components.RemindMeInteractiveCard
+import com.remindme.app.ui.designsystem.components.RemindMePullToRefreshBox
+import com.remindme.app.ui.designsystem.components.RemindMeTextField
+import com.remindme.app.ui.designsystem.components.RemindMeTopAppBar
+import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
+import com.remindme.app.ui.designsystem.tokens.SizeTokens
+import com.remindme.app.ui.designsystem.tokens.SpacingTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,120 +61,215 @@ fun SearchScreen(
     onItemClick: (String, CategoryType) -> Unit,
     onBack: () -> Unit
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val spacing = RemindMeThemeTokens.spacing
+    val snackbarHostState = remember { SnackbarHostState() }
+    val retryLabel = stringResource(R.string.action_retry)
 
-    AppScaffold { paddingValues ->
+    LaunchedEffect(uiState.error) {
+        val err = uiState.error ?: return@LaunchedEffect
+        val res = snackbarHostState.showSnackbar(
+            message = err,
+            actionLabel = retryLabel,
+            withDismissAction = true
+        )
+        if (res == SnackbarResult.ActionPerformed) {
+            viewModel.refresh()
+        }
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { RemindMeErrorSnackbarHost(hostState = snackbarHostState) },
+        topBar = {
+            RemindMeTopAppBar(
+                title = stringResource(R.string.nav_search),
+                onBack = onBack
+            )
+        }
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(innerPadding)
+                .imePadding()
         ) {
-            Row(
-                modifier = Modifier
-                    .statusBarsPadding()
-                    .fillMaxWidth()
-                    .padding(top = 16.dp, start = 16.dp, end = 16.dp, bottom = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                CircledBackButton(onClick = onBack)
-                Spacer(modifier = Modifier.width(12.dp))
-                AppTextField(
-                    value = uiState.query,
-                    onValueChange = viewModel::updateQuery,
-                    placeholder = "Search reminders, notes, people…",
-                    modifier = Modifier.weight(1f)
+            AdaptiveCenteredContainer(maxWidth = SizeTokens.maxListWidth) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.screenHorizontal, vertical = SpacingTokens.sm)
+                ) {
+                    RemindMeTextField(
+                        value = uiState.query,
+                        onValueChange = viewModel::updateQuery,
+                        placeholder = stringResource(R.string.search_placeholder),
+                        leadingIcon = {
+                            RemindMeIcon(
+                                iconRes = AppIcons.Search,
+                                contentDescription = null,
+                                size = SizeTokens.iconSm
+                            )
+                        },
+                        trailingIcon = if (uiState.query.isNotEmpty()) {
+                            {
+                                RemindMeIconButton(
+                                    onClick = { viewModel.updateQuery("") },
+                                    iconRes = AppIcons.Close,
+                                    contentDescription = stringResource(R.string.action_close)
+                                )
+                            }
+                        } else null
+                    )
+                }
+            }
+
+            if (uiState.isLoading) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 
-            AppPullToRefresh(
+            RemindMePullToRefreshBox(
                 isRefreshing = uiState.isLoading,
-                onRefresh = { viewModel.refresh() }
+                onRefresh = { viewModel.refresh() },
+                modifier = Modifier.weight(1f)
             ) {
-            if (uiState.isLoading) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Accent500)
-            }
-            if (!uiState.isLoading && uiState.results.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = 60.dp, start = 32.dp, end = 32.dp),
-                    contentAlignment = Alignment.TopCenter
-                ) {
-                    Text(
-                        text = if (uiState.query.isEmpty()) "Search birthdays, tasks, subscriptions…" else "No results for \"${uiState.query}\"",
-                        color = TextSecondary,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 40.dp),
+                AdaptiveCenteredContainer(
+                    maxWidth = SizeTokens.maxListWidth,
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(uiState.results, key = { it.id }) { item ->
-                        SearchResultItem(item = item, onClick = { onItemClick(item.id, item.category) })
+                    if (!uiState.isLoading && uiState.results.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(SpacingTokens.lg),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            RemindMeEmptyState(
+                                iconRes = AppIcons.Search,
+                                message = if (uiState.query.isBlank()) {
+                                    stringResource(R.string.search_prompt)
+                                } else {
+                                    stringResource(R.string.search_no_results, uiState.query)
+                                }
+                            )
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(
+                                start = spacing.screenHorizontal,
+                                end = spacing.screenHorizontal,
+                                top = SpacingTokens.sm,
+                                bottom = SpacingTokens.xxxl
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
+                        ) {
+                            items(uiState.results, key = { it.id }) { item ->
+                                SearchResultCard(
+                                    item = item,
+                                    onClick = { onItemClick(item.id, item.category) }
+                                )
+                            }
+                        }
                     }
                 }
-            }
             }
         }
     }
 }
 
 @Composable
-fun SearchResultItem(item: ReminderItem, onClick: () -> Unit) {
-    AppCard(
-        borderRadius = 16.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 8.dp)
-            .clickable(onClick = onClick)
+private fun SearchResultCard(
+    item: ReminderItem,
+    onClick: () -> Unit
+) {
+    val spacing = RemindMeThemeTokens.spacing
+    val (bg, fg, icon) = when (item.category) {
+        CategoryType.PERSON -> Triple(
+            MaterialTheme.colorScheme.primaryContainer,
+            MaterialTheme.colorScheme.onPrimaryContainer,
+            AppIcons.Person
+        )
+        CategoryType.SUBSCRIPTION -> Triple(
+            MaterialTheme.colorScheme.tertiaryContainer,
+            MaterialTheme.colorScheme.onTertiaryContainer,
+            AppIcons.CreditCard
+        )
+        CategoryType.CUSTOM_HOLIDAY -> Triple(
+            MaterialTheme.colorScheme.primaryContainer,
+            MaterialTheme.colorScheme.onPrimaryContainer,
+            AppIcons.CardGiftcard
+        )
+        CategoryType.TASK -> Triple(
+            MaterialTheme.colorScheme.secondaryContainer,
+            MaterialTheme.colorScheme.onSecondaryContainer,
+            AppIcons.Checklist
+        )
+    }
+
+    RemindMeInteractiveCard(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(spacing.cardPadding),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AppCard(
-                borderRadius = 12.dp,
-                modifier = Modifier.wrapContentSize()
+            Box(
+                modifier = Modifier
+                    .size(SizeTokens.avatarSm)
+                    .clip(CircleShape)
+                    .background(bg),
+                contentAlignment = Alignment.Center
             ) {
-                Box(modifier = Modifier.padding(10.dp)) {
-                    val icon = when (item.category) {
-                        CategoryType.PERSON -> AppIcons.Person
-                        CategoryType.SUBSCRIPTION -> AppIcons.CreditCard
-                        CategoryType.CUSTOM_HOLIDAY -> AppIcons.CardGiftcard
-                        CategoryType.TASK -> AppIcons.Checklist
-                    }
-                    AppIcon(iconRes = icon, color = Accent500, size = 22.dp)
-                }
+                RemindMeIcon(
+                    iconRes = icon,
+                    contentDescription = null,
+                    tint = fg,
+                    size = SizeTokens.iconSm
+                )
             }
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(SpacingTokens.md))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.name,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp,
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(3.dp))
-                val catText = item.category.name.lowercase().replace("_", " ")
                 Text(
-                    text = catText,
-                    fontSize = 12.sp,
-                    color = TextSecondary
+                    text = com.remindme.app.ui.designsystem.tokens.localizedCategoryLabel(item.category),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                if (!item.notes.isNullOrEmpty()) {
-                    Spacer(modifier = Modifier.height(2.dp))
+                if (!item.notes.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(SpacingTokens.xxs))
                     Text(
                         text = item.notes,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        fontSize = 11.sp,
-                        color = TextTertiary
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
-            AppIcon(iconRes = AppIcons.ChevronRight, size = 18.dp, color = TextTertiary)
+            RemindMeIcon(
+                iconRes = AppIcons.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                size = SizeTokens.iconSm
+            )
         }
     }
 }

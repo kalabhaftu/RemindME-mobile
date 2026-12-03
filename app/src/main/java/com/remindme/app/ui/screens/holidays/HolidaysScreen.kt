@@ -1,14 +1,28 @@
 package com.remindme.app.ui.screens.holidays
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,270 +30,291 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.remindme.app.ui.components.AppCard
-import com.remindme.app.ui.components.AppIcon
-import com.remindme.app.ui.components.AppIcons
-import com.remindme.app.ui.components.Spinner
-import com.remindme.app.ui.components.SwipeDeleteBackground
-import com.remindme.app.ui.components.appScrimColor
-import com.remindme.app.ui.components.appSurfaceColor
-import com.remindme.app.ui.components.AppPullToRefresh
-import com.remindme.app.ui.components.AppRetrySnackbar
-import com.remindme.app.ui.theme.*
+import com.remindme.app.R
+import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
+import com.remindme.app.ui.designsystem.tokens.AppIcons
+import com.remindme.app.ui.designsystem.components.PickerBottomSheet
+import com.remindme.app.ui.designsystem.components.RemindMeCard
+import com.remindme.app.ui.designsystem.components.RemindMeEmptyStateCompact
+import com.remindme.app.ui.designsystem.components.RemindMeErrorSnackbarHost
+import com.remindme.app.ui.designsystem.components.RemindMeIcon
+import com.remindme.app.ui.designsystem.components.RemindMeIconButton
+import com.remindme.app.ui.designsystem.components.RemindMeInteractiveCard
+import com.remindme.app.ui.designsystem.components.RemindMeLoadingIndicator
+import com.remindme.app.ui.designsystem.components.RemindMePickerTile
+import com.remindme.app.ui.designsystem.components.RemindMePullToRefreshBox
+import com.remindme.app.ui.designsystem.components.RemindMeSkeletonList
+import com.remindme.app.ui.designsystem.components.RemindMeSwipeToDeleteItem
+import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
+import com.remindme.app.ui.designsystem.tokens.SizeTokens
+import com.remindme.app.ui.designsystem.tokens.SpacingTokens
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HolidaysScreen(
     viewModel: HolidaysViewModel = viewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val haptic = LocalHapticFeedback.current
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val spacing = RemindMeThemeTokens.spacing
     var showCountryPicker by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val retryLabel = stringResource(R.string.action_retry)
+
+    LaunchedEffect(uiState.error) {
+        val err = uiState.error ?: return@LaunchedEffect
+        val res = snackbarHostState.showSnackbar(
+            message = err,
+            actionLabel = retryLabel,
+            withDismissAction = true
+        )
+        viewModel.clearError()
+        if (res == SnackbarResult.ActionPerformed) {
+            viewModel.refresh()
+        }
+    }
+
+    val selectedCountry = remember(uiState.countries, uiState.selectedCountry) {
+        uiState.countries.find { it.countryCode == uiState.selectedCountry }
+    }
+    val selectedCountryName = selectedCountry?.name ?: uiState.selectedCountry
+    val holidayFormatter = remember { DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy") }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        AppPullToRefresh(
+        RemindMePullToRefreshBox(
             isRefreshing = uiState.isLoadingCountries || uiState.isLoadingHolidays,
             onRefresh = { viewModel.refresh() }
         ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 140.dp, bottom = 120.dp, start = 16.dp, end = 16.dp)
-    ) {
-
-        if (uiState.subscribedKeys.isNotEmpty()) {
-            items(uiState.subscribedKeys.toList(), key = { "subscribed-$it" }) { key ->
-                val parts = key.split("-")
-                val name = if (parts.size > 2) parts.subList(2, parts.size).joinToString("-") else key
-
-                val dismissState = rememberSwipeToDismissBoxState(
-                    confirmValueChange = { value ->
-                        if (value == SwipeToDismissBoxValue.EndToStart) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            viewModel.removeSubscribed(key)
-                            true
-                        } else {
-                            false
-                        }
-                    }
-                )
-                val isSwiping = dismissState.currentValue != SwipeToDismissBoxValue.Settled ||
-                    dismissState.targetValue != SwipeToDismissBoxValue.Settled
-
-                SwipeToDismissBox(
-                    state = dismissState,
-                    enableDismissFromStartToEnd = false,
-                    backgroundContent = {
-                        SwipeDeleteBackground(
-                            dismissState = dismissState,
-                            cornerRadius = 8.dp,
-                            bottomPadding = 8.dp,
-                            endPadding = 16.dp
-                        )
-                    },
-                    content = {
-                        AppCard(
-                            borderRadius = 12.dp,
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                AppIcon(iconRes = AppIcons.CardGiftcard, size = 16.dp, color = TextPrimary)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = name,
-                                    color = TextPrimary,
-                                    fontSize = 13.sp,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                AppIcon(iconRes = AppIcons.ArrowBack, size = 14.dp, color = TextPrimary)
-                            }
-                        }
-                    }
-                )
-            }
-
-            item {
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-        }
-
-        item {
-            val selectedName = uiState.countries.find { it.countryCode == uiState.selectedCountry }?.name ?: uiState.selectedCountry
-            AppCard(
-                borderRadius = 16.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showCountryPicker = true }
+            AdaptiveCenteredContainer(
+                maxWidth = SizeTokens.maxListWidth,
+                modifier = Modifier.fillMaxSize()
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = spacing.screenHorizontal,
+                        end = spacing.screenHorizontal,
+                        top = SpacingTokens.lg,
+                        bottom = spacing.listBottomPadding
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
                 ) {
-                    AppCard(
-                        borderRadius = 10.dp,
-                        modifier = Modifier.wrapContentSize()
-                    ) {
-                        Box(modifier = Modifier.padding(8.dp)) {
-                            AppIcon(iconRes = AppIcons.Public, size = 18.dp, color = Accent500)
+                    if (uiState.subscribedKeys.isNotEmpty()) {
+                        item(key = "active_holidays_header") {
+                            Text(
+                                text = stringResource(R.string.holidays_active_section),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(top = SpacingTokens.xs)
+                            )
+                        }
+                        items(uiState.subscribedKeys.toList(), key = { "subscribed-$it" }) { key ->
+                            val parts = key.split("-")
+                            val name = if (parts.size > 2) {
+                                parts.subList(2, parts.size).joinToString("-")
+                            } else {
+                                key
+                            }
+                            RemindMeSwipeToDeleteItem(
+                                onDelete = { viewModel.removeSubscribed(key) }
+                            ) {
+                                RemindMeCard(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(spacing.cardPadding),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        RemindMeIcon(
+                                            iconRes = AppIcons.CardGiftcard,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            size = SizeTokens.iconSm
+                                        )
+                                        Spacer(modifier = Modifier.width(SpacingTokens.md))
+                                        Text(
+                                            text = name,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        RemindMeIconButton(
+                                            onClick = { viewModel.removeSubscribed(key) },
+                                            iconRes = AppIcons.Close,
+                                            contentDescription = stringResource(R.string.action_remove),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text = "Country", fontSize = 11.sp, color = TextTertiary)
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(text = selectedName, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextPrimary)
+
+                    item(key = "country_picker") {
+                        RemindMePickerTile(
+                            label = stringResource(R.string.holidays_country_label),
+                            value = selectedCountryName,
+                            onClick = { showCountryPicker = true },
+                            leadingIcon = AppIcons.Public
+                        )
                     }
-                    if (uiState.isLoadingCountries) {
-                        Spinner(modifier = Modifier.size(18.dp))
+
+                    item(key = "public_holidays_header") {
+                        Spacer(modifier = Modifier.height(SpacingTokens.xs))
+                        Text(
+                            text = stringResource(R.string.holidays_public_section),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
-                    AppIcon(iconRes = AppIcons.KeyboardArrowDown, size = 20.dp, color = TextTertiary)
+
+                    if (uiState.isLoadingHolidays) {
+                        item(key = "holidays_loading") {
+                            RemindMeSkeletonList(count = 5)
+                        }
+                    } else if (uiState.holidays.isEmpty()) {
+                        item(key = "holidays_empty") {
+                            RemindMeEmptyStateCompact(
+                                iconRes = AppIcons.CalendarToday,
+                                message = stringResource(R.string.holidays_empty)
+                            )
+                        }
+                    } else {
+                        items(uiState.holidays, key = { "holiday-${it.holidayKey}" }) { holiday ->
+                            val active = uiState.subscribedKeys.contains(holiday.holidayKey)
+                            val toggling = uiState.togglingKey == holiday.holidayKey
+                            val stateText = if (active) {
+                                stringResource(R.string.holidays_subscribed)
+                            } else {
+                                stringResource(R.string.holidays_subscribe)
+                            }
+                            val formattedDate = remember(holiday.date) {
+                                runCatching {
+                                    LocalDate.parse(holiday.date).format(holidayFormatter)
+                                }.getOrElse { holiday.date }
+                            }
+
+                            RemindMeInteractiveCard(
+                                onClick = { if (!toggling) viewModel.toggleHoliday(holiday) },
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (active) {
+                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerLow
+                                    },
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .semantics(mergeDescendants = true) {
+                                        role = Role.Switch
+                                        selected = active
+                                        stateDescription = stateText
+                                    }
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(spacing.cardPadding),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(SizeTokens.avatarSm)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (active) MaterialTheme.colorScheme.primaryContainer
+                                                else MaterialTheme.colorScheme.surfaceContainerHigh
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        RemindMeIcon(
+                                            iconRes = AppIcons.CardGiftcard,
+                                            contentDescription = null,
+                                            tint = if (active) {
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                            size = SizeTokens.iconSm
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(SpacingTokens.md))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = holiday.localName,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Spacer(modifier = Modifier.height(SpacingTokens.xxs))
+                                        Text(
+                                            text = formattedDate,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                                    if (toggling) {
+                                        RemindMeLoadingIndicator(size = SizeTokens.iconLg)
+                                    } else {
+                                        RemindMeIcon(
+                                            iconRes = if (active) AppIcons.CheckCircle else AppIcons.AddCircle,
+                                            contentDescription = if (active) {
+                                                stringResource(R.string.holidays_subscribed)
+                                            } else {
+                                                stringResource(R.string.holidays_subscribe)
+                                            },
+                                            tint = if (active) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                            size = SizeTokens.iconLg
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
         }
 
-        if (uiState.isLoadingHolidays) {
-            item {
-                Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                    Spinner()
-                }
-            }
-        } else {
-            items(uiState.holidays, key = { "all-${it.holidayKey}" }) { holiday ->
-                val active = uiState.subscribedKeys.contains(holiday.holidayKey)
-                AppCard(
-                    borderRadius = 16.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp)
-                        .clickable { viewModel.toggleHoliday(holiday) }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AppCard(
-                            borderRadius = 10.dp,
-                            modifier = Modifier.wrapContentSize()
-                        ) {
-                            Box(modifier = Modifier.padding(8.dp)) {
-                                AppIcon(
-                                    iconRes = AppIcons.CardGiftcard,
-                                    size = 18.dp,
-                                    color = if (active) Accent500 else TextTertiary
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = holiday.localName,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp,
-                                color = TextPrimary
-                            )
-                            Spacer(modifier = Modifier.height(3.dp))
-                            val date = try {
-                                LocalDate.parse(holiday.date).format(DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy"))
-                            } catch (e: Exception) {
-                                holiday.date
-                            }
-                            Text(text = date, fontSize = 12.sp, color = TextSecondary)
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        if (uiState.togglingKey == holiday.holidayKey) {
-                            Spinner(modifier = Modifier.size(24.dp))
-                        } else {
-                            AppIcon(
-                                iconRes = if (active) AppIcons.CheckCircle else AppIcons.AddCircle,
-                                color = if (active) Accent500 else TextTertiary,
-                                size = 24.dp
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-    }
-    AppRetrySnackbar(
-        error = uiState.error,
-        onRetry = { viewModel.refresh() }
-    )
+        RemindMeErrorSnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = spacing.screenHorizontal, vertical = SpacingTokens.lg)
+        )
     }
 
     if (showCountryPicker) {
-        ModalBottomSheet(
-            onDismissRequest = { showCountryPicker = false },
-            containerColor = appSurfaceColor(elevated = true),
-            scrimColor = appScrimColor(),
-            dragHandle = {
-                Box(
-                    modifier = Modifier
-                        .padding(vertical = 12.dp)
-                        .width(36.dp)
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(BorderSubtle)
-                )
-            }
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(0.9f)
-            ) {
-                Text(
-                    text = "Select Country",
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextPrimary,
-                    modifier = Modifier.padding(bottom = 12.dp, start = 20.dp, top = 20.dp)
-                )
-                LazyColumn(
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)
-                ) {
-                    items(uiState.countries, key = { it.countryCode }) { c ->
-                        val isSelected = c.countryCode == uiState.selectedCountry
-                        AppCard(
-                            borderRadius = 14.dp,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 8.dp)
-                                .clickable {
-                                    viewModel.selectCountry(c.countryCode)
-                                    showCountryPicker = false
-                                }
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = c.name,
-                                    fontSize = 15.sp,
-                                    color = TextPrimary,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                if (isSelected) {
-                                    AppIcon(iconRes = AppIcons.Check, size = 18.dp, color = Accent500)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        PickerBottomSheet(
+            title = stringResource(R.string.holidays_select_country),
+            items = uiState.countries,
+            selectedItem = selectedCountry,
+            itemLabel = { it.name },
+            itemKey = { it.countryCode },
+            searchable = true,
+            searchPlaceholder = stringResource(R.string.holidays_search_country),
+            onSelect = { viewModel.selectCountry(it.countryCode) },
+            onDismiss = { showCountryPicker = false }
+        )
     }
 }

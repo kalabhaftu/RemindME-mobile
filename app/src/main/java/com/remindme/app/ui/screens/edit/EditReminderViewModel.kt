@@ -7,7 +7,6 @@ import androidx.lifecycle.viewModelScope
 import com.remindme.app.data.remote.SupabaseManager
 import com.remindme.app.data.repository.ReminderRepository
 import com.remindme.app.data.repository.OfflineReminderRepository
-import com.remindme.app.ui.components.ChannelPref
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -88,5 +87,9 @@ class EditReminderViewModel(application: Application) : AndroidViewModel(applica
                 _uiState.update { it.copy(isSaving = false, error = "Failed to delete reminder") }
             }
         }
+    }
+
+    fun clearError() {
+        _uiState.update { it.copy(error = null) }
     }
 }

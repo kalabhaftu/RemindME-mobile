@@ -6,8 +6,8 @@ import com.remindme.app.data.AuthCache
 import com.remindme.app.data.remote.SupabaseManager
 import com.remindme.app.data.repository.ReminderRepository
 import com.remindme.app.data.repository.OfflineReminderRepository
-import com.remindme.app.ui.components.ChannelPref
-import com.remindme.app.ui.components.NotificationPrefsStore
+import com.remindme.app.ui.preferences.ChannelPref
+import com.remindme.app.ui.preferences.NotificationPrefsStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,11 +44,11 @@ class AddTaskViewModel(application: Application) : AndroidViewModel(application)
     fun updateIconKey(key: String) = _uiState.update { it.copy(iconKey = key) }
     fun updateNotificationPrefs(prefs: Map<String, ChannelPref>) = _uiState.update { it.copy(notificationPrefs = prefs) }
 
-    fun resetForNewTask() {
+    fun resetForNewTask(initialName: String? = null, initialNotes: String? = null) {
         _uiState.update {
             it.copy(
-                name = "",
-                notes = "",
+                name = initialName.orEmpty(),
+                notes = initialNotes.orEmpty(),
                 dueAt = null,
                 iconKey = "trash",
                 isLoading = false,

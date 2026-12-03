@@ -1,211 +1,414 @@
 package com.remindme.app.ui.screens.main
 
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.clickable
-import com.remindme.app.ui.components.AppCard
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonMenu
+import androidx.compose.material3.FloatingActionButtonMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleFloatingActionButton
+import androidx.compose.material3.ToggleFloatingActionButtonDefaults
+import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.navigation3.runtime.NavKey
-import com.remindme.app.ui.components.NavTab
-import com.remindme.app.ui.components.NavTabs
-import com.remindme.app.ui.components.AppIcon
-import com.remindme.app.ui.components.AppIcons
-import com.remindme.app.ui.components.AppScaffold
+import com.remindme.app.R
+import com.remindme.app.ui.designsystem.tokens.AppIcons
+import com.remindme.app.ui.designsystem.components.RemindMeIcon
+import com.remindme.app.ui.designsystem.components.RemindMeIconButton
+import com.remindme.app.ui.designsystem.components.RemindMeOfflineBanner
+import com.remindme.app.ui.designsystem.components.RemindMeTopAppBar
+import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
+import com.remindme.app.ui.designsystem.tokens.ShapeTokens
+import com.remindme.app.ui.designsystem.tokens.SizeTokens
 import com.remindme.app.ui.navigation.AddPerson
 import com.remindme.app.ui.navigation.AddSubscription
 import com.remindme.app.ui.navigation.AddTask
+import com.remindme.app.ui.navigation.Notifications
 import com.remindme.app.ui.navigation.PersonDetail
 import com.remindme.app.ui.navigation.ReminderPreview
+import com.remindme.app.ui.navigation.Search
+import com.remindme.app.ui.navigation.Settings
+import com.remindme.app.ui.navigation.Templates
+import com.remindme.app.ui.navigation.ThemeSelector
 import com.remindme.app.ui.navigation.editDestinationFor
+import com.remindme.app.ui.preferences.LocalIsOffline
 import com.remindme.app.ui.screens.dashboard.DashboardScreen
 import com.remindme.app.ui.screens.holidays.HolidaysScreen
 import com.remindme.app.ui.screens.people.PeopleScreen
 import com.remindme.app.ui.screens.subscriptions.SubscriptionsScreen
 import com.remindme.app.ui.screens.tasks.TasksScreen
-import com.remindme.app.ui.theme.*
 
+private enum class MainTab(
+    @param:StringRes val titleRes: Int,
+    @param:StringRes val labelRes: Int,
+    @param:DrawableRes val iconRes: Int
+) {
+    DASHBOARD(R.string.app_name, R.string.nav_dashboard, AppIcons.Home),
+    PEOPLE(R.string.nav_people, R.string.nav_people, AppIcons.People),
+    SUBSCRIPTIONS(R.string.nav_subscriptions, R.string.nav_subscriptions, AppIcons.CreditCard),
+    TASKS(R.string.nav_tasks, R.string.nav_tasks, AppIcons.CheckCircle),
+    HOLIDAYS(R.string.nav_holidays, R.string.nav_holidays, AppIcons.CalendarToday)
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MainScreen(
     onItemClick: (NavKey) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) }
-    var showQuickAdd by remember { mutableStateOf(false) }
-    var showMenu by remember { mutableStateOf(false) }
+    var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
+    var quickAddExpanded by rememberSaveable { mutableStateOf(false) }
+    var overflowExpanded by rememberSaveable { mutableStateOf(false) }
 
-    val tabTitles = listOf("RemindME", "People", "Subscriptions", "Tasks", "Holidays")
+    val selectedTab = MainTab.entries.getOrElse(selectedTabIndex) { MainTab.DASHBOARD }
+    val adaptiveInfo = currentWindowAdaptiveInfo(supportLargeAndXLargeWidth = true)
+    val layoutType = NavigationSuiteScaffoldDefaults.navigationSuiteType(adaptiveInfo)
+    val adaptive = RemindMeThemeTokens.motion
+    val isOffline = LocalIsOffline.current
+    val haptic = LocalHapticFeedback.current
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
-    AppScaffold(
-        appBar = {
-            com.remindme.app.ui.components.TopBar(
-                title = tabTitles[selectedTab],
-                actions = {
-                    androidx.compose.foundation.layout.Box {
-                        androidx.compose.material3.IconButton(onClick = { showMenu = true }) {
-                            AppIcon(iconRes = AppIcons.MoreVert, color = AppColors.textPrimary)
+    BackHandler(enabled = quickAddExpanded) {
+        quickAddExpanded = false
+    }
+
+    NavigationSuiteScaffold(
+        modifier = modifier.fillMaxSize(),
+        layoutType = layoutType,
+        containerColor = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        navigationSuiteItems = {
+            MainTab.entries.forEachIndexed { index, tab ->
+                val selected = selectedTabIndex == index
+                item(
+                    selected = selected,
+                    onClick = {
+                        if (selectedTabIndex != index) {
+                            adaptive.performSelectionHaptic(haptic)
+                            selectedTabIndex = index
+                            quickAddExpanded = false
                         }
-                        com.remindme.app.ui.components.PopupMenu(
-                            expanded = showMenu,
-                            onDismissRequest = { showMenu = false },
-                            offset = DpOffset(0.dp, 4.dp)
-                        ) {
-                            com.remindme.app.ui.components.PopupMenuItem(
-                                text = "Search",
-                                onClick = { showMenu = false; onItemClick(com.remindme.app.ui.navigation.Search) },
-                                icon = AppIcons.Search
-                            )
-                            com.remindme.app.ui.components.PopupMenuItem(
-                                text = "Templates",
-                                onClick = { showMenu = false; onItemClick(com.remindme.app.ui.navigation.Templates) },
-                                icon = AppIcons.Book
-                            )
-                            com.remindme.app.ui.components.PopupMenuItem(
-                                text = "Notifications",
-                                onClick = { showMenu = false; onItemClick(com.remindme.app.ui.navigation.Notifications) },
-                                icon = AppIcons.Notifications
-                            )
-                            com.remindme.app.ui.components.PopupMenuItem(
-                                text = "Settings",
-                                onClick = { showMenu = false; onItemClick(com.remindme.app.ui.navigation.Settings) },
-                                icon = AppIcons.Settings
-                            )
-                        }
-                    }
-                }
-            )
-        },
-        bottomBar = {
-            NavTabs(
-                selectedTabIndex = { selectedTab },
-                onTabSelected = { selectedTab = it },
-                tabsCount = 5
-            ) {
-                NavTab(
-                    onClick = { selectedTab = 0 },
-                    selected = selectedTab == 0
-                ) {
-                    AppIcon(
-                        iconRes = AppIcons.Home,
-                        color = if (selectedTab == 0) Accent500 else TextPrimary
-                    )
-                }
-                NavTab(
-                    onClick = { selectedTab = 1 },
-                    selected = selectedTab == 1
-                ) {
-                    AppIcon(
-                        iconRes = AppIcons.People,
-                        color = if (selectedTab == 1) Accent500 else TextPrimary
-                    )
-                }
-                NavTab(
-                    onClick = { selectedTab = 2 },
-                    selected = selectedTab == 2
-                ) {
-                    AppIcon(
-                        iconRes = AppIcons.CreditCard,
-                        color = if (selectedTab == 2) Accent500 else TextPrimary
-                    )
-                }
-                NavTab(
-                    onClick = { selectedTab = 3 },
-                    selected = selectedTab == 3
-                ) {
-                    AppIcon(
-                        iconRes = AppIcons.CheckCircle,
-                        color = if (selectedTab == 3) Accent500 else TextPrimary
-                    )
-                }
-                NavTab(
-                    onClick = { selectedTab = 4 },
-                    selected = selectedTab == 4
-                ) {
-                    AppIcon(
-                        iconRes = AppIcons.CalendarToday,
-                        color = if (selectedTab == 4) Accent500 else TextPrimary
-                    )
-                }
+                    },
+                    icon = {
+                        RemindMeIcon(
+                            iconRes = tab.iconRes,
+                            contentDescription = stringResource(tab.labelRes),
+                            size = SizeTokens.iconLg
+                        )
+                    },
+                    label = { Text(text = stringResource(tab.labelRes)) },
+                    alwaysShowLabel = true
+                )
             }
         }
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            when (selectedTab) {
-                0 -> DashboardScreen(
-                    onNavigateToAddPerson = { onItemClick(AddPerson) },
-                    onNavigateToAddSubscription = { onItemClick(AddSubscription) },
-                    onNavigateToAddTask = { onItemClick(AddTask) },
-                    onNavigateToHolidays = { selectedTab = 4 },
-                    onNavigateToPreview = { onItemClick(ReminderPreview(it)) },
-                    onNavigateToEdit = { onItemClick(editDestinationFor(it)) }
+        Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets(0),
+            topBar = {
+                RemindMeTopAppBar(
+                    title = stringResource(selectedTab.titleRes),
+                    scrollBehavior = scrollBehavior,
+                    actions = {
+                        RemindMeIconButton(
+                            onClick = { onItemClick(Search) },
+                            iconRes = AppIcons.Search,
+                            contentDescription = stringResource(R.string.nav_search)
+                        )
+                        RemindMeIconButton(
+                            onClick = { onItemClick(Notifications) },
+                            iconRes = AppIcons.Notifications,
+                            contentDescription = stringResource(R.string.nav_notifications)
+                        )
+                        Box {
+                            RemindMeIconButton(
+                                onClick = { overflowExpanded = true },
+                                iconRes = AppIcons.MoreVert,
+                                contentDescription = stringResource(R.string.action_more_options)
+                            )
+                            DropdownMenu(
+                                expanded = overflowExpanded,
+                                onDismissRequest = { overflowExpanded = false },
+                                shape = ShapeTokens.small,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(text = stringResource(R.string.nav_templates)) },
+                                    leadingIcon = {
+                                        RemindMeIcon(
+                                            iconRes = AppIcons.Book,
+                                            contentDescription = null,
+                                            size = SizeTokens.iconMd
+                                        )
+                                    },
+                                    onClick = {
+                                        overflowExpanded = false
+                                        onItemClick(Templates)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(text = stringResource(R.string.nav_appearance)) },
+                                    leadingIcon = {
+                                        RemindMeIcon(
+                                            iconRes = AppIcons.WbSunny,
+                                            contentDescription = null,
+                                            size = SizeTokens.iconMd
+                                        )
+                                    },
+                                    onClick = {
+                                        overflowExpanded = false
+                                        onItemClick(ThemeSelector)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(text = stringResource(R.string.nav_settings)) },
+                                    leadingIcon = {
+                                        RemindMeIcon(
+                                            iconRes = AppIcons.Settings,
+                                            contentDescription = null,
+                                            size = SizeTokens.iconMd
+                                        )
+                                    },
+                                    onClick = {
+                                        overflowExpanded = false
+                                        onItemClick(Settings)
+                                    }
+                                )
+                            }
+                        }
+                    }
                 )
-                1 -> PeopleScreen(onNavigateToDetail = { onItemClick(PersonDetail(it)) })
-                2 -> SubscriptionsScreen(onNavigateToPreview = { onItemClick(ReminderPreview(it)) })
-                3 -> TasksScreen(onNavigateToPreview = { onItemClick(ReminderPreview(it)) })
-                4 -> HolidaysScreen()
-            }
-            
-            // FAB — hidden on Holidays tab (tab 4, nothing to add)
-            if (selectedTab != 4) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(bottom = 110.dp, end = 24.dp)
-                ) {
-                    AppCard(
-                        borderRadius = 50.dp,
-                        elevated = true,
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clickable {
-                                when (selectedTab) {
-                                    0 -> showQuickAdd = true
-                                    1 -> onItemClick(AddPerson)
-                                    2 -> onItemClick(AddSubscription)
-                                    3 -> onItemClick(AddTask)
+            },
+            floatingActionButton = {
+                when (selectedTab) {
+                    MainTab.DASHBOARD -> {
+                        val isOpen = quickAddExpanded
+                        FloatingActionButtonMenu(
+                            expanded = isOpen,
+                            button = {
+                                ToggleFloatingActionButton(
+                                    checked = isOpen,
+                                    onCheckedChange = {
+                                        adaptive.performSelectionHaptic(haptic)
+                                        quickAddExpanded = it
+                                    },
+                                    containerColor = ToggleFloatingActionButtonDefaults.containerColor(
+                                        MaterialTheme.colorScheme.primaryContainer,
+                                        MaterialTheme.colorScheme.primary
+                                    )
+                                ) {
+                                    val motion = RemindMeThemeTokens.motion
+                                    val expandedFraction = checkedProgress > 0.5f
+                                    val iconModifier = if (motion.isOff) {
+                                        Modifier
+                                    } else {
+                                        Modifier.animateIcon(checkedProgress = { checkedProgress })
+                                    }
+                                    RemindMeIcon(
+                                        iconRes = if (expandedFraction) AppIcons.Close else AppIcons.Add,
+                                        contentDescription = if (isOpen) {
+                                            stringResource(R.string.action_close_quick_add)
+                                        } else {
+                                            stringResource(R.string.action_open_quick_add)
+                                        },
+                                        modifier = iconModifier,
+                                        tint = if (expandedFraction) {
+                                            MaterialTheme.colorScheme.onPrimary
+                                        } else {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        }
+                                    )
                                 }
                             }
-                    ) {
-                        // Contextually correct icon per tab
-                        val fabIcon = when (selectedTab) {
-                            1 -> AppIcons.UserRoundPlus
-                            2 -> AppIcons.CreditCard
-                            3 -> AppIcons.NoteAdd
-                            else -> AppIcons.Add
-                        }
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
                         ) {
-                            AppIcon(
-                                iconRes = fabIcon,
-                                color = Color.White,
-                                size = 26.dp
+                            FloatingActionButtonMenuItem(
+                                onClick = {
+                                    quickAddExpanded = false
+                                    onItemClick(AddPerson)
+                                },
+                                text = { Text(text = stringResource(R.string.quick_add_person)) },
+                                icon = {
+                                    RemindMeIcon(
+                                        iconRes = AppIcons.UserRoundPlus,
+                                        contentDescription = null,
+                                        size = SizeTokens.iconMd
+                                    )
+                                }
+                            )
+                            FloatingActionButtonMenuItem(
+                                onClick = {
+                                    quickAddExpanded = false
+                                    onItemClick(AddSubscription)
+                                },
+                                text = { Text(text = stringResource(R.string.quick_add_subscription)) },
+                                icon = {
+                                    RemindMeIcon(
+                                        iconRes = AppIcons.CreditCard,
+                                        contentDescription = null,
+                                        size = SizeTokens.iconMd
+                                    )
+                                }
+                            )
+                            FloatingActionButtonMenuItem(
+                                onClick = {
+                                    quickAddExpanded = false
+                                    onItemClick(AddTask)
+                                },
+                                text = { Text(text = stringResource(R.string.quick_add_task)) },
+                                icon = {
+                                    RemindMeIcon(
+                                        iconRes = AppIcons.NoteAdd,
+                                        contentDescription = null,
+                                        size = SizeTokens.iconMd
+                                    )
+                                }
+                            )
+                            FloatingActionButtonMenuItem(
+                                onClick = {
+                                    quickAddExpanded = false
+                                    selectedTabIndex = MainTab.HOLIDAYS.ordinal
+                                },
+                                text = { Text(text = stringResource(R.string.quick_add_holiday)) },
+                                icon = {
+                                    RemindMeIcon(
+                                        iconRes = AppIcons.CalendarToday,
+                                        contentDescription = null,
+                                        size = SizeTokens.iconMd
+                                    )
+                                }
                             )
                         }
+                    }
+                    MainTab.PEOPLE -> {
+                        TabContextualFab(
+                            iconRes = AppIcons.UserRoundPlus,
+                            label = stringResource(R.string.add_person_title),
+                            extended = com.remindme.app.ui.adaptive.rememberRemindMeAdaptiveLayout().isMediumOrExpanded,
+                            onClick = { onItemClick(AddPerson) }
+                        )
+                    }
+                    MainTab.SUBSCRIPTIONS -> {
+                        TabContextualFab(
+                            iconRes = AppIcons.AddCard,
+                            label = stringResource(R.string.add_subscription_title),
+                            extended = com.remindme.app.ui.adaptive.rememberRemindMeAdaptiveLayout().isMediumOrExpanded,
+                            onClick = { onItemClick(AddSubscription) }
+                        )
+                    }
+                    MainTab.TASKS -> {
+                        TabContextualFab(
+                            iconRes = AppIcons.NoteAdd,
+                            label = stringResource(R.string.add_task_title),
+                            extended = com.remindme.app.ui.adaptive.rememberRemindMeAdaptiveLayout().isMediumOrExpanded,
+                            onClick = { onItemClick(AddTask) }
+                        )
+                    }
+                    MainTab.HOLIDAYS -> {
+                        // Holidays tab uses inline country + holiday toggles.
+                    }
+                }
+            }
+        ) { innerPadding: PaddingValues ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                RemindMeOfflineBanner(visible = isOffline)
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    when (selectedTab) {
+                        MainTab.DASHBOARD -> DashboardScreen(
+                            onNavigateToAddPerson = { onItemClick(AddPerson) },
+                            onNavigateToAddSubscription = { onItemClick(AddSubscription) },
+                            onNavigateToAddTask = { onItemClick(AddTask) },
+                            onNavigateToHolidays = { selectedTabIndex = MainTab.HOLIDAYS.ordinal },
+                            onNavigateToPreview = { onItemClick(ReminderPreview(it)) },
+                            onNavigateToEdit = { onItemClick(editDestinationFor(it)) }
+                        )
+                        MainTab.PEOPLE -> PeopleScreen(
+                            onNavigateToDetail = { onItemClick(PersonDetail(it)) }
+                        )
+                        MainTab.SUBSCRIPTIONS -> SubscriptionsScreen(
+                            onNavigateToPreview = { onItemClick(ReminderPreview(it)) }
+                        )
+                        MainTab.TASKS -> TasksScreen(
+                            onNavigateToPreview = { onItemClick(ReminderPreview(it)) }
+                        )
+                        MainTab.HOLIDAYS -> HolidaysScreen()
                     }
                 }
             }
         }
-        
-        if (showQuickAdd) {
-            QuickAddSheet(
-                onDismiss = { showQuickAdd = false },
-                onNavigateToAddPerson = { onItemClick(AddPerson) },
-                onNavigateToAddSubscription = { onItemClick(AddSubscription) },
-                onNavigateToAddTask = { onItemClick(AddTask) },
-                onNavigateToAddHoliday = { selectedTab = 4 }
+    }
+}
+
+@Composable
+private fun TabContextualFab(
+    @DrawableRes iconRes: Int,
+    label: String,
+    extended: Boolean,
+    onClick: () -> Unit
+) {
+    if (extended) {
+        ExtendedFloatingActionButton(
+            onClick = onClick,
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            icon = {
+                RemindMeIcon(
+                    iconRes = iconRes,
+                    contentDescription = null,
+                    size = SizeTokens.iconLg
+                )
+            },
+            text = { Text(text = label) }
+        )
+    } else {
+        FloatingActionButton(
+            onClick = onClick,
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        ) {
+            RemindMeIcon(
+                iconRes = iconRes,
+                contentDescription = label,
+                size = SizeTokens.iconLg
             )
         }
     }

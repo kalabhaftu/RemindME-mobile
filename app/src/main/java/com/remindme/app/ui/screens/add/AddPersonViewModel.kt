@@ -9,8 +9,8 @@ import com.remindme.app.data.AuthCache
 import com.remindme.app.data.remote.SupabaseManager
 import com.remindme.app.data.repository.ReminderRepository
 import com.remindme.app.data.repository.OfflineReminderRepository
-import com.remindme.app.ui.components.ChannelPref
-import com.remindme.app.ui.components.NotificationPrefsStore
+import com.remindme.app.ui.preferences.ChannelPref
+import com.remindme.app.ui.preferences.NotificationPrefsStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,7 +25,7 @@ data class AddPersonUiState(
     val name: String = "",
     val notes: String = "",
     val birthdate: LocalDateTime? = null,
-    val gender: String = "unspecified",
+    val gender: String = "male",
     val relationship: String = "friend",
     val customRelationship: String = "",
     val avatarUrl: String? = null,
@@ -55,11 +55,11 @@ class AddPersonViewModel(application: Application) : AndroidViewModel(applicatio
     fun updateAvatarUrl(url: String?) = _uiState.update { it.copy(avatarUrl = url) }
     fun updateNotificationPrefs(prefs: Map<String, ChannelPref>) = _uiState.update { it.copy(notificationPrefs = prefs) }
 
-    fun resetForNewPerson() {
+    fun resetForNewPerson(initialName: String? = null, initialNotes: String? = null) {
         _uiState.update {
             it.copy(
-                name = "",
-                notes = "",
+                name = initialName.orEmpty(),
+                notes = initialNotes.orEmpty(),
                 birthdate = null,
                 gender = "male",
                 relationship = "friend",
@@ -197,7 +197,7 @@ class AddPersonViewModel(application: Application) : AndroidViewModel(applicatio
     fun uploadAvatar(bytes: ByteArray, extension: String) {
         viewModelScope.launch {
             setAvatarUploading(true)
-            setError("")
+            _uiState.update { it.copy(error = null) }
             try {
                 val userId = SupabaseManager.client.auth.currentSessionOrNull()?.user?.id
                     ?: AuthCache.getUserId(getApplication())

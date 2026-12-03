@@ -1,247 +1,338 @@
 package com.remindme.app.ui.screens.templates
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.remindme.app.ui.components.BottomSheetPicker
-import com.remindme.app.ui.components.*
-import com.remindme.app.ui.components.SnackbarHost
-import com.remindme.app.ui.theme.*
+import com.remindme.app.R
+import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
+import com.remindme.app.ui.designsystem.tokens.AppIcons
+import com.remindme.app.ui.designsystem.components.PickerBottomSheet
+import com.remindme.app.ui.designsystem.components.RemindMeEmptyState
+import com.remindme.app.ui.designsystem.components.RemindMeErrorSnackbarHost
+import com.remindme.app.ui.designsystem.components.RemindMeIcon
+import com.remindme.app.ui.designsystem.components.RemindMeIconButton
+import com.remindme.app.ui.designsystem.components.RemindMeInteractiveCard
+import com.remindme.app.ui.designsystem.components.RemindMeModalSheet
+import com.remindme.app.ui.designsystem.components.RemindMeOutlinedButton
+import com.remindme.app.ui.designsystem.components.RemindMePickerTile
+import com.remindme.app.ui.designsystem.components.RemindMePrimaryButton
+import com.remindme.app.ui.designsystem.components.RemindMePullToRefreshBox
+import com.remindme.app.ui.designsystem.components.RemindMeTextField
+import com.remindme.app.ui.designsystem.components.RemindMeTopAppBar
+import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
+import com.remindme.app.ui.designsystem.tokens.SizeTokens
+import com.remindme.app.ui.designsystem.tokens.SpacingTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TemplatesScreen(
     viewModel: TemplatesViewModel = viewModel(),
-    onApplyTemplate: (String) -> Unit,
+    onApplyTemplate: (ReminderTemplate) -> Unit,
     onBack: () -> Unit = {}
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val spacing = RemindMeThemeTokens.spacing
     var showCreate by remember { mutableStateOf(false) }
-
     val snackbarHostState = remember { SnackbarHostState() }
-    
+
     LaunchedEffect(uiState.error) {
-        uiState.error?.let {
-            snackbarHostState.showSnackbar(it)
-        }
+        uiState.error?.let { snackbarHostState.showSnackbar(it) }
     }
 
-    AppScaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        appBar = {
-            Row(
-                modifier = Modifier
-                    .statusBarsPadding()
-                    .padding(top = 8.dp, start = 16.dp, end = 16.dp, bottom = 8.dp)
-                    .fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                CircledBackButton(onClick = onBack)
-                Spacer(modifier = Modifier.width(12.dp))
-                TopBar(
-                    title = "Templates",
-                    statusBarsPadding = false,
-                    modifier = Modifier.weight(1f),
-                    actions = {
-                        IconButton(onClick = { showCreate = true }) {
-                            AppIcon(iconRes = AppIcons.Add, color = TextPrimary)
-                        }
-                    }
-                )
-            }
-        }
-    ) { paddingValues ->
-        Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-            AppPullToRefresh(
-                isRefreshing = uiState.isLoading,
-                onRefresh = { viewModel.loadTemplates() }
-            ) {
-            LazyColumn(
-                contentPadding = PaddingValues(top = 16.dp, bottom = 100.dp, start = 16.dp, end = 16.dp),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                if (uiState.isLoading) item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
-                if (!uiState.isLoading && uiState.templates.isEmpty()) {
-                    item {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(32.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            AppIcon(iconRes = AppIcons.ViewList, contentDescription = null, modifier = Modifier.size(64.dp), tint = TextTertiary)
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Text("No templates yet", color = TextSecondary, fontSize = 16.sp)
-                        }
-                    }
-                }
-                items(uiState.templates, key = { it.id }) { template ->
-                    TemplateItem(
-                        template = template,
-                        onApply = { onApplyTemplate(template.category) },
-                        onDelete = { viewModel.deleteTemplate(template.id) }
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { RemindMeErrorSnackbarHost(hostState = snackbarHostState) },
+        topBar = {
+            RemindMeTopAppBar(
+                title = stringResource(R.string.nav_templates),
+                onBack = onBack,
+                actions = {
+                    RemindMeIconButton(
+                        onClick = { showCreate = true },
+                        iconRes = AppIcons.Add,
+                        contentDescription = stringResource(R.string.templates_add_cd)
                     )
                 }
-            }
-            }
+            )
         }
-    }
-
-        if (showCreate) {
-            ModalBottomSheet(
-                onDismissRequest = { showCreate = false },
-                containerColor = appSurfaceColor(elevated = true),
-                scrimColor = appScrimColor(),
-                dragHandle = null
-            ) {
-                CreateTemplateSheet(
-                    onClose = { showCreate = false },
-                    onCreate = { name, cat, notes ->
-                        viewModel.createTemplate(name, cat, notes)
-                        showCreate = false
-                    }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            if (uiState.isLoading) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
+
+            RemindMePullToRefreshBox(
+                isRefreshing = uiState.isLoading,
+                onRefresh = { viewModel.loadTemplates() },
+                modifier = Modifier.weight(1f)
+            ) {
+                AdaptiveCenteredContainer(
+                    maxWidth = SizeTokens.maxListWidth,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    if (!uiState.isLoading && uiState.templates.isEmpty()) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            RemindMeEmptyState(
+                                iconRes = AppIcons.Book,
+                                message = stringResource(R.string.templates_empty),
+                                actionLabel = stringResource(R.string.templates_add_cd),
+                                onAction = { showCreate = true }
+                            )
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(
+                                start = spacing.screenHorizontal,
+                                end = spacing.screenHorizontal,
+                                top = SpacingTokens.lg,
+                                bottom = SpacingTokens.xxxl
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
+                        ) {
+                            items(uiState.templates, key = { it.id }) { template ->
+                                TemplateRowCard(
+                                    template = template,
+                                    onApply = { onApplyTemplate(template) },
+                                    onDelete = { viewModel.deleteTemplate(template.id) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
+    if (showCreate) {
+        CreateTemplateSheet(
+            onClose = { showCreate = false },
+            onCreate = { name, category, notes ->
+                viewModel.createTemplate(name, category, notes)
+                showCreate = false
+            }
+        )
+    }
+}
+
 @Composable
-fun TemplateItem(template: ReminderTemplate, onApply: () -> Unit, onDelete: () -> Unit) {
-    AppCard(
-        borderRadius = 16.dp,
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).clickable(onClick = onApply)
+private fun TemplateRowCard(
+    template: ReminderTemplate,
+    onApply: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val spacing = RemindMeThemeTokens.spacing
+    val (bg, fg, icon) = when (template.category) {
+        "person" -> Triple(
+            MaterialTheme.colorScheme.primaryContainer,
+            MaterialTheme.colorScheme.onPrimaryContainer,
+            AppIcons.Person
+        )
+        "subscription" -> Triple(
+            MaterialTheme.colorScheme.tertiaryContainer,
+            MaterialTheme.colorScheme.onTertiaryContainer,
+            AppIcons.CreditCard
+        )
+        "custom_holiday" -> Triple(
+            MaterialTheme.colorScheme.primaryContainer,
+            MaterialTheme.colorScheme.onPrimaryContainer,
+            AppIcons.CardGiftcard
+        )
+        else -> Triple(
+            MaterialTheme.colorScheme.secondaryContainer,
+            MaterialTheme.colorScheme.onSecondaryContainer,
+            AppIcons.Checklist
+        )
+    }
+
+    RemindMeInteractiveCard(
+        onClick = onApply,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(spacing.cardPadding),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AppCard(
-                borderRadius = 12.dp,
-                modifier = Modifier.wrapContentSize()
+            Box(
+                modifier = Modifier
+                    .size(SizeTokens.avatarSm)
+                    .clip(CircleShape)
+                    .background(bg),
+                contentAlignment = Alignment.Center
             ) {
-                Box(modifier = Modifier.padding(10.dp)) {
-                    val icon = when (template.category) {
-                        "person" -> AppIcons.Person
-                        "subscription" -> AppIcons.CreditCard
-                        "custom_holiday" -> AppIcons.CardGiftcard
-                        else -> AppIcons.Checklist
-                    }
-                    AppIcon(iconRes = icon, color = Accent500, size = 22.dp)
-                }
+                RemindMeIcon(
+                    iconRes = icon,
+                    contentDescription = null,
+                    tint = fg,
+                    size = SizeTokens.iconSm
+                )
             }
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(SpacingTokens.md))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = template.name,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp,
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(3.dp))
-                val freq = template.recurrence_frequency ?: "none"
+                Spacer(modifier = Modifier.height(SpacingTokens.xxs))
+                val freq = template.recurrence_frequency?.let {
+                    com.remindme.app.ui.designsystem.tokens.localizedRecurrenceLabel(it)
+                } ?: stringResource(R.string.template_recurrence_none)
+                val catLabel = localizedTemplateCategory(template.category)
                 Text(
-                    text = "${template.category} · $freq",
-                    fontSize = 12.sp,
-                    color = TextSecondary
+                    text = stringResource(R.string.template_subtitle_format, catLabel, freq),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            IconButton(onClick = onDelete) {
-                AppIcon(iconRes = AppIcons.Delete, color = StateDanger, size = 20.dp)
-            }
+            RemindMeIconButton(
+                onClick = onDelete,
+                iconRes = AppIcons.Delete,
+                contentDescription = stringResource(R.string.action_delete),
+                tint = MaterialTheme.colorScheme.error
+            )
         }
     }
 }
 
 @Composable
-fun CreateTemplateSheet(onClose: () -> Unit, onCreate: (String, String, String?) -> Unit) {
+private fun CreateTemplateSheet(
+    onClose: () -> Unit,
+    onCreate: (String, String, String?) -> Unit
+) {
     var name by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("task") }
     var showCategoryPicker by remember { mutableStateOf(false) }
+    val categories = listOf("task", "person", "subscription", "custom_holiday")
 
-    val catLabels = mapOf("task" to "Task", "person" to "Person", "subscription" to "Subscription", "custom_holiday" to "Event")
-
-    AppCard(
-        borderRadius = 24.dp,
-        elevated = true,
-        modifier = Modifier.fillMaxWidth().padding(bottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding() + 20.dp)
+    RemindMeModalSheet(
+        title = stringResource(R.string.templates_create_title),
+        onDismiss = onClose
     ) {
-        Column(modifier = Modifier.padding(20.dp).fillMaxWidth()) {
-            Text("New Template", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            AppTextField(
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .imePadding(),
+            verticalArrangement = Arrangement.spacedBy(SpacingTokens.md)
+        ) {
+            RemindMeTextField(
                 value = name,
                 onValueChange = { name = it },
-                placeholder = "e.g. Monthly Bills",
-                modifier = Modifier.fillMaxWidth()
+                label = stringResource(R.string.field_name),
+                placeholder = stringResource(R.string.templates_name_placeholder)
             )
-            Spacer(modifier = Modifier.height(12.dp))
-            
-            Text("Category", fontSize = 13.sp, color = TextSecondary, modifier = Modifier.padding(bottom = 8.dp, start = 4.dp))
-            AppCard(
-                borderRadius = 16.dp,
-                modifier = Modifier.fillMaxWidth().clickable { showCategoryPicker = true }
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Select category", color = TextPrimary)
-                    Text(catLabels[category] ?: category, color = Accent500, fontWeight = FontWeight.SemiBold)
-                }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            
-            AppTextField(
+
+            RemindMePickerTile(
+                label = stringResource(R.string.templates_category_label),
+                value = localizedTemplateCategory(category),
+                onClick = { showCategoryPicker = true }
+            )
+
+            RemindMeTextField(
                 value = notes,
                 onValueChange = { notes = it },
-                placeholder = "Add a note...",
-                modifier = Modifier.fillMaxWidth()
+                label = stringResource(R.string.field_notes),
+                placeholder = stringResource(R.string.templates_notes_placeholder),
+                singleLine = false,
+                maxLines = 3
             )
-            Spacer(modifier = Modifier.height(20.dp))
-            
-            Row {
-                AppButton(
+
+            Spacer(modifier = Modifier.height(SpacingTokens.xs))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(SpacingTokens.md)
+            ) {
+                RemindMeOutlinedButton(
                     onClick = onClose,
-                    modifier = Modifier.weight(1f).height(48.dp)
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Text("Cancel", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(text = stringResource(R.string.action_cancel))
                 }
-                Spacer(modifier = Modifier.width(12.dp))
-                AppButton(
+                RemindMePrimaryButton(
                     onClick = { onCreate(name, category, notes.takeIf { it.isNotBlank() }) },
-                    modifier = Modifier.weight(1f).height(48.dp),
-                    tint = Accent500
+                    enabled = name.isNotBlank(),
+                    modifier = Modifier.weight(1f)
                 ) {
-                    AppIcon(iconRes = AppIcons.Add, color = Color.White, size = 18.dp)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Create", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(text = stringResource(R.string.action_create))
                 }
             }
         }
     }
 
     if (showCategoryPicker) {
-        BottomSheetPicker(
-            title = "Select category",
-            items = catLabels.keys.toList(),
-            initialSelection = category,
-            onDismiss = { showCategoryPicker = false },
+        val labels = categories.associateWith { localizedTemplateCategory(it) }
+        PickerBottomSheet(
+            title = stringResource(R.string.templates_category_label),
+            items = categories,
+            selectedItem = category,
+            itemLabel = { labels[it] ?: it },
+            itemKey = { it },
             onSelect = { category = it },
-            itemLabel = { catLabels[it] ?: it }
+            onDismiss = { showCategoryPicker = false }
         )
     }
+}
+
+@Composable
+private fun localizedTemplateCategory(category: String): String = when (category.lowercase()) {
+    "person" -> stringResource(R.string.template_cat_person)
+    "subscription" -> stringResource(R.string.template_cat_subscription)
+    "custom_holiday" -> stringResource(R.string.template_cat_holiday)
+    else -> stringResource(R.string.template_cat_task)
 }

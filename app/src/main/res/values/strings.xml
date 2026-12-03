@@ -1,3 +1,559 @@
 <resources>
     <string name="app_name">RemindME</string>
+    <string name="app_tagline">Keep important dates close without making them noisy.</string>
+
+    <!-- Navigation & Destinations -->
+    <string name="nav_dashboard">Home</string>
+    <string name="nav_people">People</string>
+    <string name="nav_subscriptions">Subscriptions</string>
+    <string name="nav_tasks">Tasks</string>
+    <string name="nav_holidays">Holidays</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_templates">Templates</string>
+    <string name="nav_notifications">Notifications</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_appearance">Appearance</string>
+    <string name="nav_notification_guide">Notification Guide</string>
+
+    <!-- Common Actions & Labels -->
+    <string name="action_back">Back</string>
+    <string name="action_close">Close</string>
+    <string name="action_save">Save</string>
+    <string name="action_save_changes">Save changes</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="action_done">Done</string>
+    <string name="action_next">Next</string>
+    <string name="action_create">Create</string>
+    <string name="action_more_options">More options</string>
+    <string name="action_open_quick_add">Open quick add menu</string>
+    <string name="action_close_quick_add">Close quick add menu</string>
+    <string name="action_mark_done">Mark done</string>
+    <string name="action_snooze">Snooze</string>
+    <string name="action_remove">Remove</string>
+
+    <!-- Offline & Sync -->
+    <string name="status_offline_banner">Offline mode — showing cached reminders. Changes will sync automatically.</string>
+
+    <!-- Auth & Splash -->
+    <string name="auth_welcome_back">Welcome back</string>
+    <string name="auth_create_account_subtitle">Create your account</string>
+    <string name="auth_email">Email</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_show_password">Show password</string>
+    <string name="auth_hide_password">Hide password</string>
+    <string name="auth_sign_in">Sign In</string>
+    <string name="auth_create_account">Create Account</string>
+    <string name="auth_resend_verification">Resend verification email</string>
+    <string name="auth_switch_to_sign_in">Already have an account? Sign In</string>
+    <string name="auth_switch_to_sign_up">Don\'t have an account? Sign Up</string>
+    <string name="auth_or">OR</string>
+    <string name="auth_continue_google">Continue with Google</string>
+    <string name="auth_send_magic_link">Send Magic Link</string>
+    <string name="auth_google_conflict_title">Account uses Google Sign-In</string>
+    <string name="auth_google_conflict_signup">This email is already linked to a Google account. Continue with Google instead.</string>
+    <string name="auth_google_conflict_signin">This email is linked to a Google account. You can continue with Google, or set a password to also use email sign-in.</string>
+    <string name="auth_set_password_cta">Set Password</string>
+    <string name="auth_set_password_title">Set Password</string>
+    <string name="auth_set_password_body">You signed in with Google. Set a password to also sign in with email (minimum 8 characters).</string>
+    <string name="auth_new_password">New Password</string>
+    <string name="auth_confirm_password">Confirm Password</string>
+    <string name="auth_passwords_mismatch_short">Passwords must match and be at least 8 characters.</string>
+
+    <!-- Magic Link -->
+    <string name="magic_link_title">Magic Link</string>
+    <string name="magic_link_heading">Sign in with Magic Link</string>
+    <string name="magic_link_subtitle">We\'ll send a one-tap link to your email to sign in instantly.</string>
+    <string name="magic_link_placeholder">you@example.com</string>
+    <string name="magic_link_sending">Sending magic link…</string>
+    <string name="magic_link_sent_title">Check your inbox</string>
+    <string name="magic_link_sent_body">Tap the magic link we sent to your email to sign in.</string>
+    <string name="magic_link_waiting">Waiting for confirmation…</string>
+    <string name="magic_link_not_found_title">No account found</string>
+    <string name="magic_link_not_found_body">There is no account with that email. Would you like to sign up instead?</string>
+    <string name="magic_link_try_another">Try a different email</string>
+    <string name="magic_link_sign_up_instead">Sign up instead</string>
+    <string name="magic_link_error_title">Something went wrong</string>
+    <string name="magic_link_error_fallback">An unexpected error occurred.</string>
+    <string name="magic_link_try_again">Try again</string>
+
+    <!-- Quick Add & Dashboard -->
+    <string name="quick_add_person">Person</string>
+    <string name="quick_add_subscription">Subscription</string>
+    <string name="quick_add_task">Task</string>
+    <string name="quick_add_holiday">Holiday</string>
+    <string name="dashboard_stats_people">People</string>
+    <string name="dashboard_stats_subscriptions">Subscriptions</string>
+    <string name="dashboard_stats_tasks">Tasks</string>
+    <string name="calendar_view_month">Month</string>
+    <string name="calendar_view_week">Week</string>
+    <string name="calendar_view_agenda">Agenda</string>
+    <string name="calendar_prev">Previous period</string>
+    <string name="calendar_next">Next period</string>
+    <string name="calendar_no_events_agenda">No events in the next 2 weeks.</string>
+    <string name="calendar_day_cd">%1$s, %2$d reminders</string>
+    <string name="calendar_day_cd_none">%1$s</string>
+    <string name="agenda_today">Today</string>
+    <string name="relative_today">Today</string>
+    <string name="relative_tomorrow">Tomorrow</string>
+    <string name="relative_in_days">In %1$d days</string>
+    <string name="relative_days_ago">%1$d days ago</string>
+    <string name="category_task">Task</string>
+    <string name="category_subscription">Subscription</string>
+    <string name="category_birthday">Birthday</string>
+    <string name="category_relationship">Relationship</string>
+    <string name="category_holiday">Holiday</string>
+    <string name="sub_renewal_with_amount">%1$s %2$s / %3$s</string>
+    <string name="sub_renewal_fallback">Subscription renewal</string>
+    <string name="upcoming_title">Upcoming</string>
+    <string name="upcoming_filter_3d">Next 3 Days</string>
+    <string name="upcoming_filter_7d">Next 7 Days</string>
+    <string name="upcoming_filter_month">This Month</string>
+    <string name="upcoming_filter_all">All Upcoming</string>
+    <string name="upcoming_empty">All caught up</string>
+    <string name="selected_day_empty">No reminders on this day.</string>
+
+    <!-- People -->
+    <string name="people_search_placeholder">Search people…</string>
+    <string name="people_sort_closest">Closest</string>
+    <string name="people_sort_az">A–Z</string>
+    <string name="people_sort_age">Age</string>
+    <string name="people_sort_recent">Recent</string>
+    <string name="people_empty">No people yet. Tap + to add someone.</string>
+    <string name="people_no_date">No date</string>
+    <string name="people_no_birthdate">No birthdate</string>
+    <string name="people_days_count">%1$d days</string>
+    <string name="people_age_format">Age %1$d</string>
+    <string name="people_turns_age">Turns %1$d</string>
+    <string name="people_birthday_label">Birthday</string>
+    <string name="person_detail_age">Age</string>
+    <string name="person_detail_days_to_birthday">Days to Birthday</string>
+    <string name="person_detail_zodiac">Zodiac</string>
+    <string name="person_detail_relationship">Relationship</string>
+    <string name="person_detail_notes">Notes</string>
+    <string name="person_detail_title">Person</string>
+    <string name="person_unavailable">This person is no longer available.</string>
+    <string name="gender_male">Male</string>
+    <string name="gender_female">Female</string>
+    <string name="gender_unspecified">Not specified</string>
+    <string name="rel_family">Family</string>
+    <string name="rel_partner">Partner</string>
+    <string name="rel_friend">Friend</string>
+    <string name="rel_colleague">Colleague</string>
+    <string name="rel_other">Other</string>
+    <string name="person_delete_title">Delete %1$s?</string>
+    <string name="person_delete_body">Are you sure you want to remove this person and their birthday reminders?</string>
+
+    <!-- Subscriptions -->
+    <string name="subscriptions_empty">No subscriptions yet. Tap + to add one.</string>
+    <string name="subscriptions_days_short">%1$d d</string>
+    <string name="subscriptions_renews_prefix">Renews %1$s</string>
+
+    <!-- Tasks -->
+    <string name="tasks_empty">No tasks yet. Tap + to add one.</string>
+    <string name="tasks_notifications_off_toast">Notifications are off. You can enable them in Android Settings.</string>
+
+    <!-- Holidays -->
+    <string name="holidays_active_section">Active holiday reminders</string>
+    <string name="holidays_country_label">Country</string>
+    <string name="holidays_select_country">Select Country</string>
+    <string name="holidays_search_country">Search countries…</string>
+    <string name="holidays_public_section">Public Holidays</string>
+    <string name="holidays_empty">No holidays found for this country.</string>
+    <string name="holidays_subscribed">Subscribed</string>
+    <string name="holidays_subscribe">Subscribe</string>
+
+    <!-- Add / Edit Forms -->
+    <string name="add_person_title">Add Person</string>
+    <string name="edit_person_title">Edit Person</string>
+    <string name="field_full_name">Full name *</string>
+    <string name="field_birthdate">Birthdate *</string>
+    <string name="field_birthdate_placeholder">Select birthdate</string>
+    <string name="field_gender">Gender</string>
+    <string name="dialog_select_gender">Select gender</string>
+    <string name="field_relationship">Relationship</string>
+    <string name="dialog_select_relationship">Select relationship</string>
+    <string name="field_custom_relationship">Custom relationship (e.g. Mentor)</string>
+    <string name="field_notes">Notes</string>
+    <string name="field_avatar_cd">Upload or change avatar photo</string>
+
+    <string name="add_subscription_title">Add Subscription</string>
+    <string name="edit_subscription_title">Edit Subscription</string>
+    <string name="field_service_name">Service name *</string>
+    <string name="logo_fetching">Fetching brand logo…</string>
+    <string name="logo_preview">Logo preview</string>
+    <string name="logo_unavailable">Logo not found</string>
+    <string name="logo_choose_match">Choose the matching brand</string>
+    <string name="logo_search_no_results">No brand matches found. Try another name.</string>
+    <string name="logo_search_not_configured">Brand search is not configured yet.</string>
+    <string name="field_renewal_date">Renewal Date *</string>
+    <string name="field_renewal_date_placeholder">Select renewal date</string>
+    <string name="field_amount">Amount</string>
+    <string name="field_currency">Currency</string>
+    <string name="dialog_select_currency">Select currency</string>
+    <string name="field_billing_cycle">Billing Cycle</string>
+    <string name="dialog_select_cycle">Select billing cycle</string>
+
+    <string name="field_cycle_weekly">Weekly</string>
+    <string name="field_cycle_monthly">Monthly</string>
+    <string name="field_cycle_yearly">Yearly</string>
+
+    <string name="add_task_title">Add Task</string>
+    <string name="edit_task_title">Edit Task</string>
+    <string name="field_task_name">Task name *</string>
+    <string name="field_task_icon">Icon</string>
+    <string name="task_icon_trash">Take out trash</string>
+    <string name="task_icon_water">Drink water</string>
+    <string name="task_icon_exercise">Exercise</string>
+    <string name="task_icon_study">Study</string>
+    <string name="task_icon_rent">Pay rent / bills</string>
+    <string name="task_icon_medication">Medication</string>
+    <string name="field_due_datetime">Due Date &amp; Time *</string>
+    <string name="field_due_datetime_placeholder">Select date and time</string>
+
+    <string name="edit_reminder_title">Edit Reminder</string>
+    <string name="field_name">Name</string>
+    <string name="delete_reminder_cta">Delete reminder</string>
+    <string name="delete_reminder_title">Delete reminder?</string>
+    <string name="delete_reminder_body">This will permanently remove this reminder and its scheduled notifications.</string>
+
+    <string name="preview_details_section">Details</string>
+    <string name="preview_notifications_section">Notifications</string>
+    <string name="preview_no_notifications">No active notifications</string>
+    <string name="preview_unavailable">This reminder is no longer available.</string>
+    <string name="preview_next_renewal">Next Renewal</string>
+    <string name="preview_billing_amount">Billing Amount</string>
+    <string name="preview_billing_cycle">Billing Cycle</string>
+    <string name="preview_due_date">Due Date</string>
+    <string name="preview_repeating">Repeating</string>
+    <string name="preview_date">Date</string>
+    <string name="preview_default_title">Reminder</string>
+    <string name="preview_offset_same_day">Same day</string>
+    <string name="preview_notification_item">%1$s · %2$s%3$s</string>
+
+    <!-- Notification Prefs Form -->
+    <string name="notif_prefs_section_title">Notification preferences</string>
+    <string name="notif_channel_email">Email</string>
+    <string name="notif_channel_push">Push Notification</string>
+    <string name="notif_channel_telegram">Telegram</string>
+    <string name="notif_channel_in_app">In-App</string>
+    <string name="notif_when_label">When</string>
+    <string name="notif_when_dialog_title">Select timing</string>
+    <string name="notif_advance_label">Advance notice</string>
+    <string name="notif_advance_dialog_title">Select advance notice</string>
+    <string name="notif_custom_time_label">Custom delivery time</string>
+    <string name="notif_custom_time_value">Time: %1$s</string>
+    <string name="notif_custom_time_default">Set time</string>
+    <string name="notif_custom_time_title">Select custom time</string>
+    <string name="notif_lead_at_time_short">At time of event (12:00 PM)</string>
+    <string name="notif_lead_morning_short">Morning of (09:00 AM)</string>
+    <string name="notif_lead_noon_short">Noon of (12:00 PM)</string>
+    <string name="notif_lead_evening_short">Evening of (6:00 PM)</string>
+    <string name="notif_lead_custom_with_time">Custom (%1$s)</string>
+    <string name="notif_lead_custom_short">Custom time</string>
+    <string name="notif_lead_at_time_desc_date">At time of event: Fires at 12:00 PM on %1$s.</string>
+    <string name="notif_lead_at_time_desc">At time of event: Fires at 12:00 PM on the event date.</string>
+    <string name="notif_lead_morning_desc_date">Morning of: Fires at 09:00 AM on %1$s in your timezone.</string>
+    <string name="notif_lead_morning_desc">Morning of: Fires at 09:00 AM in your timezone.</string>
+    <string name="notif_lead_noon_desc_date">Noon of: Fires at 12:00 PM on %1$s in your timezone.</string>
+    <string name="notif_lead_noon_desc">Noon of: Fires at 12:00 PM in your timezone.</string>
+    <string name="notif_lead_evening_desc_date">Evening of: Fires at 6:00 PM on %1$s in your timezone.</string>
+    <string name="notif_lead_evening_desc">Evening of: Fires at 6:00 PM in your timezone.</string>
+    <string name="notif_lead_custom_desc_date">Custom: Exact time (%1$s) on %2$s.</string>
+    <string name="notif_lead_custom_desc">Custom: Choose an exact delivery time (e.g. 3:00 PM).</string>
+    <string name="notif_offset_1_day">1 day before</string>
+    <string name="notif_offset_3_days">3 days before</string>
+    <string name="notif_offset_7_days">1 week before</string>
+    <string name="notif_offset_14_days">2 weeks before</string>
+    <string name="notif_offset_fallback_days">%1$d days before</string>
+    <string name="picker_select_time">Select time</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">Search reminders, notes, people…</string>
+    <string name="search_prompt">Search birthdays, tasks, subscriptions…</string>
+    <string name="search_no_results">No results for \"%1$s\"</string>
+
+    <!-- Templates -->
+    <string name="templates_empty">No templates yet. Create one to reuse reminder setups.</string>
+    <string name="templates_create_title">New Template</string>
+    <string name="templates_name_placeholder">e.g. Monthly Bills</string>
+    <string name="templates_category_label">Category</string>
+    <string name="templates_notes_placeholder">Add default notes…</string>
+    <string name="templates_add_cd">Create template</string>
+    <string name="template_cat_task">Task</string>
+    <string name="template_cat_person">Person</string>
+    <string name="template_cat_subscription">Subscription</string>
+    <string name="template_cat_holiday">Event</string>
+    <string name="template_subtitle_format">%1$s · %2$s</string>
+    <string name="template_recurrence_none">none</string>
+
+    <!-- Notifications Center & Help -->
+    <string name="notifications_tab_upcoming">Upcoming (%1$d)</string>
+    <string name="notifications_tab_in_app">In-app</string>
+    <string name="notifications_tab_in_app_unread">In-app (%1$d)</string>
+    <string name="notifications_tab_missed">Missed (%1$d)</string>
+    <string name="notifications_mark_all_read">Mark all read</string>
+    <string name="notifications_upcoming_empty">Nothing upcoming in the next 7 days.</string>
+    <string name="notifications_in_app_empty">No in-app notifications yet.</string>
+    <string name="notifications_missed_empty">No missed reminders.</string>
+    <string name="notifications_today_badge">TODAY</string>
+    <string name="notifications_bucket_today">Today</string>
+    <string name="notifications_bucket_tomorrow">Tomorrow</string>
+    <string name="notifications_bucket_3_days">Next 3 days</string>
+    <string name="notifications_bucket_7_days">Next 7 days</string>
+    <string name="notifications_default_title">Reminder</string>
+    <string name="notifications_item_sub">%1$s · %2$s</string>
+
+    <!-- Notification Guide Cards -->
+    <string name="help_section_timing">Event Time vs. Notification Time</string>
+    <string name="help_event_time_title">Event Date &amp; Time (Date Picker)</string>
+    <string name="help_event_time_desc">Defines when the event itself occurs or when the task is due. For all-day events like Birthdays and Subscription renewals, only the calendar date is selected.</string>
+    <string name="help_prefs_title">Notification Preferences (When Alerts Fire)</string>
+    <string name="help_prefs_desc">Controls when and how RemindME alerts you relative to the event date. Configure separate lead times and offsets for Push, Telegram, Email, and In-App alerts.</string>
+    <string name="help_section_delivery">Delivery Times</string>
+    <string name="help_at_time_title">At time of event</string>
+    <string name="help_at_time_desc">Fires at 12:00 PM for all-day events, or at the exact event time for timed tasks.</string>
+    <string name="help_morning_title">Morning of</string>
+    <string name="help_morning_desc">Fires at 09:00 AM in your timezone on the target date.</string>
+    <string name="help_noon_title">Noon of</string>
+    <string name="help_noon_desc">Fires at 12:00 PM in your timezone on the target date.</string>
+    <string name="help_evening_title">Evening of</string>
+    <string name="help_evening_desc">Fires at 6:00 PM in your timezone on the target date.</string>
+    <string name="help_custom_title">Custom</string>
+    <string name="help_custom_desc">Fires at any exact hour and minute you choose (e.g., 3:30 PM).</string>
+    <string name="help_section_offsets">Advance Notice (Offsets)</string>
+    <string name="help_offset_same_title">Same day</string>
+    <string name="help_offset_same_desc">Alerts you on the day of the event at your chosen notification time.</string>
+    <string name="help_offset_1_title">1 day before</string>
+    <string name="help_offset_1_desc">Alerts you 1 day prior so you have time to prepare.</string>
+    <string name="help_offset_3_title">3 days before</string>
+    <string name="help_offset_3_desc">Alerts you 3 days prior to the event date.</string>
+    <string name="help_offset_7_title">1 week before</string>
+    <string name="help_offset_7_desc">Alerts you 7 days in advance for early planning.</string>
+    <string name="help_section_channels">Delivery Channels</string>
+    <string name="help_channel_push_title">In-App &amp; Push</string>
+    <string name="help_channel_push_desc">Instant native notifications delivered directly to your Android device with quick actions.</string>
+    <string name="help_channel_telegram_title">Telegram</string>
+    <string name="help_channel_telegram_desc">Direct messages sent to your Telegram chat via the RemindME bot.</string>
+    <string name="help_channel_email_title">Email</string>
+    <string name="help_channel_email_desc">Full reminder summaries delivered directly to your email inbox.</string>
+
+    <!-- Settings -->
+    <string name="settings_appearance_title">Appearance &amp; Personalization</string>
+    <string name="settings_telegram_title">Telegram Bot Setup</string>
+    <string name="settings_telegram_steps">1. Message @BotFather on Telegram.\n2. Send /newbot and follow instructions.\n3. Copy the HTTP API Token and paste it below.</string>
+    <string name="settings_telegram_saved_token">Saved Token</string>
+    <string name="settings_telegram_update_hint">To update your token, delete the existing one first.</string>
+    <string name="settings_telegram_chat_id">Chat ID</string>
+    <string name="settings_telegram_chat_id_steps">Send /start to your bot on Telegram, then tap Detect — or paste your Chat ID manually.</string>
+    <string name="settings_telegram_saved_chat_id">Saved Chat ID</string>
+    <string name="settings_telegram_detect">Detect Chat ID</string>
+    <string name="settings_telegram_save_token">Save Token</string>
+    <string name="settings_telegram_chat_placeholder">e.g. 123456789</string>
+    <string name="settings_telegram_token_placeholder">123456789:ABCdefGHIjklmNOPqrstUVwxyZ</string>
+    <string name="settings_telegram_verified_cd">Chat ID connected</string>
+    <string name="settings_timezone_title">Timezone</string>
+    <string name="settings_timezone_desc">Used to resolve reminder times.</string>
+    <string name="settings_timezone_select">Select timezone</string>
+    <string name="settings_timezone_search">Search timezones…</string>
+    <string name="settings_defaults_title">Global Notification Defaults</string>
+    <string name="settings_defaults_desc">Inherited by new reminders unless overridden per-item.</string>
+    <string name="settings_defaults_email">Email Notifications</string>
+    <string name="settings_defaults_push">Push Notifications</string>
+    <string name="settings_defaults_telegram">Telegram Notifications</string>
+    <string name="settings_defaults_in_app">In-App Notifications</string>
+    <string name="settings_help">Help</string>
+    <string name="settings_default_timing">Default Timing</string>
+    <string name="settings_default_timing_select">Select default timing</string>
+    <string name="settings_nudge_title">Escalation Nudge Delay</string>
+    <string name="settings_nudge_desc">Time to wait before sending a follow-up nudge if a task is not marked done.</string>
+    <string name="settings_nudge_saved">Saved (%1$dh)</string>
+    <string name="settings_hours_short">%1$dh</string>
+    <string name="settings_test_title">Test Notifications</string>
+    <string name="settings_test_email">Email</string>
+    <string name="settings_test_push">Push</string>
+    <string name="settings_test_telegram">Telegram</string>
+    <string name="settings_notifications_permission_toast">Allow notifications in Android Settings to receive push reminders.</string>
+    <string name="settings_deliveries_title">Recent Deliveries</string>
+    <string name="settings_deliveries_empty">No delivery history yet.</string>
+    <string name="settings_delivery_entry">%1$s · %2$s</string>
+    <string name="settings_calendar_title">Calendar Subscription</string>
+    <string name="settings_calendar_desc">Subscribe once and birthdays you add in RemindME will appear in Google Calendar or Outlook.</string>
+    <string name="settings_calendar_loading">Preparing your private calendar link…</string>
+    <string name="settings_calendar_unavailable">Calendar link unavailable. Check your connection and retry.</string>
+    <string name="settings_calendar_copy">Copy webcal link</string>
+    <string name="settings_calendar_copied">Calendar link copied</string>
+    <string name="settings_calendar_open">Open calendar app</string>
+    <string name="settings_calendar_no_app">No calendar app accepted webcal; link copied</string>
+    <string name="settings_calendar_regenerate">Regenerate private link</string>
+    <string name="settings_calendar_google_title">Google Calendar</string>
+    <string name="settings_calendar_google_steps">1. Open Google Calendar. 2. Open Other calendars and choose Add by URL. 3. Paste the webcal link and add the calendar.</string>
+    <string name="settings_calendar_outlook_title">Outlook Calendar</string>
+    <string name="settings_calendar_outlook_steps">1. Open Outlook Calendar. 2. Choose Add calendar and Subscribe from web. 3. Paste the webcal link and subscribe.</string>
+    <string name="settings_calendar_manual_title">Connect your calendar</string>
+    <string name="settings_calendar_manual_body">The installed calendar app does not accept webcal links automatically. The private link is already copied.\n\nGoogle Calendar\n1. Open Google Calendar.\n2. Open Other calendars and choose Add by URL.\n3. Paste the link and add the calendar.\n\nOutlook Calendar\n1. Open Outlook Calendar.\n2. Choose Add calendar and Subscribe from web.\n3. Paste the link and subscribe.</string>
+    <string name="settings_got_it">Got it</string>
+
+    <string name="settings_account_title">Account &amp; Data</string>
+    <string name="settings_account_desc">Back up your reminders, import contacts, or manage sessions.</string>
+    <string name="settings_check_updates">Check for Updates</string>
+    <string name="settings_export_json">Export Data (JSON)</string>
+    <string name="settings_import_json">Import JSON</string>
+    <string name="settings_import_contacts">Import from Contacts</string>
+    <string name="settings_importing_contacts">Importing contacts…</string>
+    <string name="settings_import_contacts_hint">Imports device contacts with birthday dates. Duplicates and contacts without birthdays are skipped.</string>
+    <string name="settings_contacts_permission_toast">Allow Contacts access to import birthdays.</string>
+    <string name="settings_clear_cache">Clear Local Cache &amp; Reset</string>
+    <string name="settings_clear_cache_hint">Clears locally cached reminders, offline queues, and local session caches.</string>
+    <string name="settings_clear_cache_title">Clear Local Cache?</string>
+    <string name="settings_clear_cache_body">This will wipe all locally stored reminders, pending offline actions, and cached session tokens. Any unsaved offline changes will be discarded.</string>
+    <string name="settings_clear_cache_confirm">Clear &amp; Reset</string>
+    <string name="settings_sign_out">Sign Out (This Device)</string>
+    <string name="settings_sign_out_all">Sign Out All Devices</string>
+
+    <string name="settings_about_title">About &amp; Support</string>
+    <string name="settings_version_format">Version %1$s</string>
+    <string name="settings_share">Share</string>
+    <string name="settings_feedback">Feedback</string>
+    <string name="settings_terms">Terms of Service</string>
+    <string name="settings_privacy">Privacy Policy</string>
+    <string name="settings_share_title">Share RemindME</string>
+    <string name="settings_share_body">RemindME — reminders that stay close. %1$s</string>
+    <string name="settings_unable_open_link">Unable to open link</string>
+    <string name="settings_unable_share">Unable to share RemindME</string>
+    <string name="settings_no_email_app">No email app available</string>
+
+    <string name="settings_danger_title">Danger Zone</string>
+    <string name="settings_danger_desc">Permanently delete your account, all reminders, and revoke all external tokens. This action cannot be undone.</string>
+    <string name="settings_delete_account">Delete Account</string>
+    <string name="settings_delete_account_title">Delete account?</string>
+    <string name="settings_delete_account_body">This permanently deletes your reminders, settings, delivery channels, and account. This cannot be undone.</string>
+
+    <!-- Appearance & Personalization -->
+    <string name="appearance_title">Appearance</string>
+    <string name="appearance_preview_title">Live Preview</string>
+    <string name="appearance_preview_sample_name">Alex\'s Birthday</string>
+    <string name="appearance_preview_sample_sub">Turns 28 · In 3 days</string>
+    <string name="appearance_preview_sample_chip">Morning · 9:00 AM</string>
+    <string name="appearance_theme_mode_section">Theme Mode</string>
+    <string name="appearance_mode_system">Follow System</string>
+    <string name="appearance_mode_light">Light</string>
+    <string name="appearance_mode_dark">Dark</string>
+    <string name="appearance_mode_amoled">AMOLED Black</string>
+    <string name="appearance_color_section">Color &amp; Material You</string>
+    <string name="appearance_dynamic_title">Material You Dynamic Color</string>
+    <string name="appearance_dynamic_desc">Adapt theme colors to your system wallpaper (Android 12+)</string>
+    <string name="appearance_dynamic_unavailable">Dynamic color requires Android 12 or newer. Using selected theme palette.</string>
+    <string name="appearance_curated_themes">Curated Themes</string>
+    <string name="appearance_custom_accent">Custom Accent Color</string>
+    <string name="appearance_custom_hue">Custom hue slider</string>
+    <string name="appearance_swatch_cd">Select accent color %1$s</string>
+    <string name="appearance_preset_cobalt">Cobalt</string>
+    <string name="appearance_preset_sage">Sage</string>
+    <string name="appearance_preset_terracotta">Terracotta</string>
+    <string name="appearance_preset_violet">Violet</string>
+    <string name="appearance_preset_ocean">Ocean</string>
+    <string name="appearance_palette_active_custom">Custom Accent</string>
+    <string name="appearance_palette_dynamic">Material You</string>
+    <string name="appearance_density_section">Layout Density</string>
+    <string name="appearance_density_standard">Standard</string>
+    <string name="appearance_density_standard_desc">Balanced breathing room and spacious cards</string>
+    <string name="appearance_density_compact">Compact</string>
+    <string name="appearance_density_compact_desc">Higher information density for long lists</string>
+    <string name="appearance_motion_section">Motion &amp; Animations</string>
+    <string name="appearance_motion_follow_system">Follow System</string>
+    <string name="appearance_motion_expressive">Material Expressive</string>
+    <string name="appearance_motion_reduced">Reduced Motion</string>
+    <string name="appearance_motion_off">Minimal / Off</string>
+    <string name="appearance_disable_nonessential">Disable nonessential animations</string>
+    <string name="appearance_disable_nonessential_desc">Skip decorative transitions and morphing effects while keeping functional progress indicators</string>
+    <string name="appearance_restore_defaults">Restore Default Appearance</string>
+    <string name="appearance_restored_message">Appearance reset to defaults</string>
+
+    <!-- Crash Recovery -->
+    <string name="crash_dialog_title">App Crashed Previously</string>
+    <string name="crash_copied_toast">Copied to clipboard</string>
+
+    <!-- Localized Categories, Cycles, Recurrences & Metadata -->
+    <string name="category_person">Person</string>
+    <string name="field_cycle_quarterly">Quarterly</string>
+    <string name="field_recurrence_daily">Daily</string>
+    <string name="field_recurrence_weekly">Weekly</string>
+    <string name="field_recurrence_monthly">Monthly</string>
+    <string name="field_recurrence_yearly">Yearly</string>
+    <string name="sub_default_currency">USD</string>
+    <string name="sub_currency_amount_format">%1$s %2$s</string>
+    <string name="sub_amount_cycle_format">%1$s %2$s · %3$s</string>
+    <string name="preview_lead_with_time">%1$s (%2$s)</string>
+    <string name="edit_reminder_unavailable">Reminder is no longer available.</string>
+    <string name="avatar_fallback_initial">\?</string>
+    <string name="brand_initial">R</string>
+
+    <!-- Calendar & Notifications Accessibility Labels -->
+    <string name="calendar_day_cd_overdue">%1$s, %2$d reminders, %3$d overdue</string>
+    <string name="calendar_missed_label">Overdue</string>
+    <string name="calendar_completed_label">Completed</string>
+    <string name="calendar_agenda_item_cd">%1$s, %2$s</string>
+    <string name="notifications_unread_badge">Unread</string>
+    <string name="notif_time_default_custom">9:00 AM</string>
+    <string name="notif_time_picker_default">3:00 PM</string>
+
+    <!-- Appearance Seeds & Summary -->
+    <string name="appearance_custom_hue_cd">Custom accent hue slider, %1$d degrees</string>
+    <string name="settings_appearance_summary_format">%1$s · %2$s</string>
+    <string name="appearance_seed_cobalt">Cobalt</string>
+    <string name="appearance_seed_indigo">Indigo</string>
+    <string name="appearance_seed_iris">Iris</string>
+    <string name="appearance_seed_plum">Plum</string>
+    <string name="appearance_seed_rose">Rose</string>
+    <string name="appearance_seed_terracotta">Terracotta</string>
+    <string name="appearance_seed_amber">Amber</string>
+    <string name="appearance_seed_emerald">Emerald</string>
+    <string name="appearance_seed_teal">Teal</string>
+    <string name="appearance_seed_cyan">Cyan</string>
+
+    <!-- Delivery Statuses -->
+    <string name="delivery_status_sent">Sent</string>
+    <string name="delivery_status_failed">Failed</string>
+    <string name="delivery_status_pending">Pending</string>
+
+    <!-- Zodiac Signs -->
+    <string name="zodiac_aries">Aries</string>
+    <string name="zodiac_taurus">Taurus</string>
+    <string name="zodiac_gemini">Gemini</string>
+    <string name="zodiac_cancer">Cancer</string>
+    <string name="zodiac_leo">Leo</string>
+    <string name="zodiac_virgo">Virgo</string>
+    <string name="zodiac_libra">Libra</string>
+    <string name="zodiac_scorpio">Scorpio</string>
+    <string name="zodiac_sagittarius">Sagittarius</string>
+    <string name="zodiac_capricorn">Capricorn</string>
+    <string name="zodiac_aquarius">Aquarius</string>
+    <string name="zodiac_pisces">Pisces</string>
+    <string name="zodiac_unknown">Unknown</string>
+
+    <!-- Auth Deep Links, Forgot Password & Google Sign-In Diagnostics -->
+    <string name="auth_forgot_password">Forgot password?</string>
+    <string name="auth_forgot_password_title">Reset Password</string>
+    <string name="auth_forgot_password_body">Enter the email associated with your account and we will send you a password reset link.</string>
+    <string name="auth_forgot_password_send">Send Reset Link</string>
+    <string name="auth_forgot_password_sent">Password reset email sent to %1$s! Open the link on this phone to set a new password.</string>
+    <string name="auth_forgot_password_error">Could not send password reset email. Please verify the address or wait a moment before trying again.</string>
+    <string name="auth_invalid_email_error">Please enter a valid email address.</string>
+    <string name="auth_reset_password_title">Choose a New Password</string>
+    <string name="auth_reset_password_body">Your recovery link was verified. Set a new password (at least 8 characters) for your account.</string>
+    <string name="auth_reset_password_success">Password updated! You are signed in.</string>
+    <string name="auth_link_expired_error">This sign-in or reset link has expired or has already been used. Please request a new one.</string>
+    <string name="auth_link_pkce_mismatch">This link could not be verified in the current app session. Please request a new magic link inside RemindME and open it on this device.</string>
+    <string name="auth_link_missing_params">The sign-in link was incomplete or invalid. Please request a new magic link.</string>
+    <string name="auth_link_failed_generic">Could not complete sign-in from that link. Please try requesting a new one.</string>
+    <string name="auth_link_verifying">Completing sign-in…</string>
+    <string name="magic_link_try_different">Use a different email</string>
+    <string name="magic_link_resend">Resend magic link</string>
+    <string name="auth_google_no_credential">Google sign-in could not start on this device. Try again or use Email / Magic Link.</string>
 </resources>

@@ -106,7 +106,7 @@ class TasksViewModel(application: Application) : AndroidViewModel(application) {
         val dueStr = task.task?.dueAt ?: return
         try {
             val due = java.time.LocalDateTime.parse(dueStr.replace("Z", ""))
-            val dateStr = String.format("%04d-%02d-%02d", due.year, due.monthValue, due.dayOfMonth)
+            val dateStr = String.format(java.util.Locale.US, "%04d-%02d-%02d", due.year, due.monthValue, due.dayOfMonth)
             viewModelScope.launch {
                 try {
                     repository.markTaskDone(task.id, dateStr)
@@ -130,5 +130,9 @@ class TasksViewModel(application: Application) : AndroidViewModel(application) {
                 fetchTasks(showLoading = false)
             }
         }
+    }
+
+    fun clearError() {
+        _uiState.update { it.copy(error = null) }
     }
 }

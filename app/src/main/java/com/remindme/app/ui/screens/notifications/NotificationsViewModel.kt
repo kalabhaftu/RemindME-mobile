@@ -15,9 +15,13 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.realtime.PostgresAction
+import io.github.jan.supabase.realtime.RealtimeChannel
 import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.postgresChangeFlow
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,6 +57,7 @@ class NotificationsViewModel(application: Application) : AndroidViewModel(applic
 
     private val supabase = SupabaseManager.client
     private val repository = OfflineReminderRepository(ReminderRepository(SupabaseManager.client, application.applicationContext), application.applicationContext)
+    private var realtimeChannel: RealtimeChannel? = null
 
     init {
         loadData()
@@ -61,6 +66,7 @@ class NotificationsViewModel(application: Application) : AndroidViewModel(applic
 
     private fun setupRealtime() {
         val channel = supabase.channel("mobile_in_app_notifications")
+        realtimeChannel = channel
         val inAppFlow = channel.postgresChangeFlow<PostgresAction>("public") { table = "in_app_notifications" }
         inAppFlow.onEach { loadData() }.launchIn(viewModelScope)
         
@@ -68,7 +74,20 @@ class NotificationsViewModel(application: Application) : AndroidViewModel(applic
         itemsFlow.onEach { loadData() }.launchIn(viewModelScope)
         
         viewModelScope.launch {
-            channel.subscribe()
+            runCatching { channel.subscribe() }
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        val channelToClose = realtimeChannel ?: return
+        val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        cleanupScope.launch {
+            try {
+                runCatching { channelToClose.unsubscribe() }
+            } finally {
+                cleanupScope.cancel()
+            }
         }
     }
 
@@ -163,5 +182,9 @@ class NotificationsViewModel(application: Application) : AndroidViewModel(applic
 
     fun getMissed(): List<ReminderOccurrence> {
         return _uiState.value.allOccurrences.filter { it.status == OccurrenceStatus.MISSED_PAST }
+    }
+
+    fun clearError() {
+        _uiState.update { it.copy(error = null) }
     }
 }
