@@ -33,6 +33,7 @@ jobs:
           test -n "$SUPABASE_ANON_KEY"
           test -n "$WEB_API_URL"
           test -n "$GOOGLE_SERVICES_JSON"
+          test -n "$BRANDFETCH_CLIENT_ID"
           printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
           cat > local.properties <<EOF
           SUPABASE_URL=$SUPABASE_URL

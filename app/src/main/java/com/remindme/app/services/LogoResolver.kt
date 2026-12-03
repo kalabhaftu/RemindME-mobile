@@ -40,10 +40,7 @@ object LogoResolver {
             ?.removePrefix("www.")
             ?.takeIf { it.contains('.') && !it.contains(' ') }
             ?: return emptyList()
-        return listOfNotNull(
-            logoUrl(cleanDomain),
-            "https://icon.horse/icon/$cleanDomain"
-        ).distinct()
+        return listOfNotNull(logoUrl(cleanDomain)).distinct()
     }
 
     suspend fun search(query: String): List<BrandSearchResult> = withContext(Dispatchers.IO) {

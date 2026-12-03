@@ -45,8 +45,25 @@ jobs:
           test -n "$ANDROID_RELEASE_KEY_ALIAS"
           test -n "$ANDROID_RELEASE_KEY_PASSWORD"
           test -n "$GOOGLE_SERVICES_JSON"
+          test -n "$BRANDFETCH_CLIENT_ID"
           printf '%s' "$GOOGLE_SERVICES_JSON" > "$GITHUB_WORKSPACE/app/google-services.json"
           VERSION_NAME="${TAG_NAME#v}"
+          if [[ ! "$VERSION_NAME" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "Release tag must use vMAJOR.MINOR.PATCH, got: $TAG_NAME" >&2
+            exit 1
+          fi
+          MAJOR="${BASH_REMATCH[1]}"
+          MINOR="${BASH_REMATCH[2]}"
+          PATCH="${BASH_REMATCH[3]}"
+          if (( MINOR > 999 || PATCH > 999 )); then
+            echo "Minor and patch version components must be below 1000" >&2
+            exit 1
+          fi
+          VERSION_CODE=$((MAJOR * 1000000 + MINOR * 1000 + PATCH))
+          if (( VERSION_CODE < 1 || VERSION_CODE > 2100000000 )); then
+            echo "Calculated Android version code is out of range: $VERSION_CODE" >&2
+            exit 1
+          fi
           echo "$ANDROID_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$GITHUB_WORKSPACE/release.keystore"
           cat > key.properties <<EOF
           storeFile=$GITHUB_WORKSPACE/release.keystore
@@ -56,7 +73,7 @@ jobs:
           EOF
           cat > local.properties <<EOF
           VERSION_NAME=$VERSION_NAME
-          VERSION_CODE=$GITHUB_RUN_NUMBER
+          VERSION_CODE=$VERSION_CODE
           SUPABASE_URL=$SUPABASE_URL
           SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
           WEB_API_URL=$WEB_API_URL
