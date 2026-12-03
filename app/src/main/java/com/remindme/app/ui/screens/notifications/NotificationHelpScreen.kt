@@ -30,7 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.remindme.app.R
 import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
-import com.remindme.app.ui.components.AppIcons
+import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.components.RemindMeCard
 import com.remindme.app.ui.designsystem.components.RemindMeIcon
 import com.remindme.app.ui.designsystem.components.RemindMeTopAppBar

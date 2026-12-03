@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
 import com.remindme.app.R
-import com.remindme.app.ui.components.AppIcons
+import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.components.NotificationPrefsEditor
 import com.remindme.app.ui.designsystem.components.RemindMeOfflineBanner
 import com.remindme.app.ui.designsystem.components.RemindMePickerTile

@@ -33,7 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.launch
 import com.remindme.app.R
-import com.remindme.app.ui.components.AppIcons
+import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
 import com.remindme.app.ui.designsystem.tokens.ShapeTokens
 import com.remindme.app.ui.designsystem.tokens.SizeTokens

@@ -44,7 +44,7 @@ import com.remindme.app.R
 import com.remindme.app.domain.models.OccurrenceStatus
 import com.remindme.app.domain.models.ReminderOccurrence
 import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
-import com.remindme.app.ui.components.AppIcons
+import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.components.RemindMeBadgePill
 import com.remindme.app.ui.designsystem.components.RemindMeEmptyState
 import com.remindme.app.ui.designsystem.components.RemindMeErrorSnackbarHost

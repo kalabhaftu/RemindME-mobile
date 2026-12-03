@@ -52,7 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.remindme.app.R
-import com.remindme.app.ui.components.AppIcons
+import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
 import com.remindme.app.ui.designsystem.tokens.ShapeTokens
 import com.remindme.app.ui.designsystem.tokens.SizeTokens
@@ -317,8 +317,8 @@ fun RemindMeOfflineBanner(
 
 @Composable
 fun RemindMeSkeletonList(
-    count: Int = 4,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    count: Int = 4
 ) {
     val motion = RemindMeThemeTokens.motion
     val alpha = if (motion.isExpressive) {

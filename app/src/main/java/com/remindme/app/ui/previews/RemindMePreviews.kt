@@ -20,7 +20,7 @@ import com.remindme.app.domain.models.ReminderItem
 import com.remindme.app.domain.models.ReminderOccurrence
 import com.remindme.app.domain.models.SubscriptionDetails
 import com.remindme.app.domain.models.TaskDetails
-import com.remindme.app.ui.components.AppIcons
+import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.components.NotificationPrefsEditor
 import com.remindme.app.ui.designsystem.components.RemindMeDestructiveButton
 import com.remindme.app.ui.designsystem.components.RemindMeEmptyStateCompact

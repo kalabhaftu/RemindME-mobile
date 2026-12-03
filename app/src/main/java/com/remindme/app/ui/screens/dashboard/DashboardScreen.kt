@@ -37,7 +37,7 @@ import com.remindme.app.domain.models.CategoryType
 import com.remindme.app.domain.models.ReminderItem
 import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
 import com.remindme.app.ui.adaptive.rememberRemindMeAdaptiveLayout
-import com.remindme.app.ui.components.AppIcons
+import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.components.RemindMeCard
 import com.remindme.app.ui.designsystem.components.RemindMeErrorSnackbarHost
 import com.remindme.app.ui.designsystem.components.RemindMeIcon

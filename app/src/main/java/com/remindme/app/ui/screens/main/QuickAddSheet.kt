@@ -22,7 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.remindme.app.R
-import com.remindme.app.ui.components.AppIcons
+import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.components.RemindMeIcon
 import com.remindme.app.ui.designsystem.components.RemindMeInteractiveCard
 import com.remindme.app.ui.designsystem.components.RemindMeModalSheet

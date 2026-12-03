@@ -45,7 +45,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.remindme.app.R
 import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
-import com.remindme.app.ui.components.AppIcons
+import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.components.NotificationPrefsEditor
 import com.remindme.app.ui.designsystem.components.PickerBottomSheet
 import com.remindme.app.ui.designsystem.components.RemindMeDateTile

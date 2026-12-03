@@ -40,7 +40,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.navigation3.runtime.NavKey
 import com.remindme.app.R
-import com.remindme.app.ui.components.AppIcons
+import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.components.RemindMeIcon
 import com.remindme.app.ui.designsystem.components.RemindMeIconButton
 import com.remindme.app.ui.designsystem.components.RemindMeOfflineBanner

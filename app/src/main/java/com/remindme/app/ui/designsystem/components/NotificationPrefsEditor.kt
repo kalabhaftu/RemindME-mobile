@@ -26,7 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.remindme.app.R
-import com.remindme.app.ui.components.AppIcons
+import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
 import com.remindme.app.ui.designsystem.tokens.ShapeTokens
 import com.remindme.app.ui.designsystem.tokens.SpacingTokens
@@ -223,7 +223,7 @@ private fun localizedChannelLabel(channel: String): String = when (channel) {
     "push" -> stringResource(R.string.notif_channel_push)
     "telegram" -> stringResource(R.string.notif_channel_telegram)
     "in_app" -> stringResource(R.string.notif_channel_in_app)
-    else -> channel.uppercase(Locale.getDefault())
+    else -> channel.uppercase(Locale.ROOT)
 }
 
 @DrawableRes

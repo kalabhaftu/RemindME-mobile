@@ -6,9 +6,9 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.widget.Toast
+import androidx.core.net.toUri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -60,7 +60,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.remindme.app.BuildConfig
 import com.remindme.app.R
 import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
-import com.remindme.app.ui.components.AppIcons
+import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.components.PickerBottomSheet
 import com.remindme.app.ui.designsystem.components.RemindMeBadgePill
 import com.remindme.app.ui.designsystem.components.RemindMeCard
@@ -817,7 +817,7 @@ private fun CalendarSubscriptionSection(
 
                 RemindMeTonalButton(
                     onClick = {
-                        val webcalIntent = Intent(Intent.ACTION_VIEW, Uri.parse(webcalUrl))
+                        val webcalIntent = Intent(Intent.ACTION_VIEW, webcalUrl.toUri())
                         val handler = context.packageManager.queryIntentActivities(
                             webcalIntent,
                             PackageManager.MATCH_DEFAULT_ONLY
@@ -1055,7 +1055,7 @@ private fun AboutSupportSection() {
 
     fun openUrl(url: String) {
         runCatching {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
         }.onFailure {
             Toast.makeText(context, unableOpenMsg, Toast.LENGTH_SHORT).show()
         }
@@ -1101,7 +1101,7 @@ private fun AboutSupportSection() {
                     onClick = {
                         runCatching {
                             context.startActivity(Intent(Intent.ACTION_SENDTO).apply {
-                                data = Uri.parse("mailto:kalabhaftu1@gmail.com?subject=RemindME%20feedback")
+                                data = "mailto:kalabhaftu1@gmail.com?subject=RemindME%20feedback".toUri()
                             })
                         }.onFailure {
                             Toast.makeText(context, noEmailMsg, Toast.LENGTH_SHORT).show()

@@ -33,11 +33,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.remindme.app.data.remote.SupabaseManager
 import com.remindme.app.services.LaunchUpdateNotifier
-import com.remindme.app.ui.components.AppIcons
+import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.components.RemindMeIcon
 import com.remindme.app.ui.designsystem.theme.LocalIsDarkTheme
 import com.remindme.app.ui.designsystem.theme.RemindMeTheme
@@ -80,7 +81,7 @@ class MainActivity : ComponentActivity() {
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             val sw = java.io.StringWriter()
             throwable.printStackTrace(java.io.PrintWriter(sw))
-            prefs.edit().putString("last_crash", sw.toString()).commit()
+            prefs.edit(commit = true) { putString("last_crash", sw.toString()) }
             defaultHandler?.uncaughtException(thread, throwable)
         }
 
@@ -125,7 +126,7 @@ class MainActivity : ComponentActivity() {
                         AlertDialog(
                             onDismissRequest = {
                                 showCrash = false
-                                prefs.edit().remove("last_crash").apply()
+                                prefs.edit { remove("last_crash") }
                             },
                             shape = ShapeTokens.extraLarge,
                             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -164,7 +165,7 @@ class MainActivity : ComponentActivity() {
                             dismissButton = {
                                 TextButton(onClick = {
                                     showCrash = false
-                                    prefs.edit().remove("last_crash").apply()
+                                    prefs.edit { remove("last_crash") }
                                 }) {
                                     Text(text = stringResource(R.string.action_dismiss))
                                 }

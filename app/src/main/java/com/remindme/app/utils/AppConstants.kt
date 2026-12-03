@@ -13,19 +13,4 @@ object AppConstants {
         "colleague" to Pair("Colleague", "Colleague"),
         "other" to Pair("Other", "Other")
     )
-
-    val ZODIAC_GLYPHS = mapOf(
-        "Aries" to "♈",
-        "Taurus" to "♉",
-        "Gemini" to "♊",
-        "Cancer" to "♋",
-        "Leo" to "♌",
-        "Virgo" to "♍",
-        "Libra" to "♎",
-        "Scorpio" to "♏",
-        "Sagittarius" to "♐",
-        "Capricorn" to "♑",
-        "Aquarius" to "♒",
-        "Pisces" to "♓"
-    )
 }

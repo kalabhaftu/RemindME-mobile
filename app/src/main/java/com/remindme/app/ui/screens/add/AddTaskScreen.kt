@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import android.widget.Toast
+import androidx.core.content.edit
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
@@ -50,7 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.remindme.app.R
 import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
-import com.remindme.app.ui.components.AppIcons
+import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.components.NotificationPrefsEditor
 import com.remindme.app.ui.designsystem.components.RemindMeDateTile
 import com.remindme.app.ui.designsystem.components.RemindMeDateTimePickerDialog
@@ -132,7 +133,7 @@ fun AddTaskScreen(
             ) {
                 val prefs = context.getSharedPreferences("remindme_prefs", 0)
                 if (!prefs.getBoolean("notification_prompted_after_add", false)) {
-                    prefs.edit().putBoolean("notification_prompted_after_add", true).apply()
+                    prefs.edit { putBoolean("notification_prompted_after_add", true) }
                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             }

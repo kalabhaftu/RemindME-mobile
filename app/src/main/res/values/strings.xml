@@ -31,7 +31,6 @@
     <string name="action_next">Next</string>
     <string name="action_create">Create</string>
     <string name="action_more_options">More options</string>
-    <string name="action_add">Add</string>
     <string name="action_open_quick_add">Open quick add menu</string>
     <string name="action_close_quick_add">Close quick add menu</string>
     <string name="action_mark_done">Mark done</string>
@@ -40,7 +39,6 @@
 
     <!-- Offline & Sync -->
     <string name="status_offline_banner">Offline mode — showing cached reminders. Changes will sync automatically.</string>
-    <string name="status_syncing">Syncing changes…</string>
 
     <!-- Auth & Splash -->
     <string name="auth_welcome_back">Welcome back</string>
@@ -120,7 +118,6 @@
     <string name="upcoming_filter_all">All Upcoming</string>
     <string name="upcoming_empty">All caught up</string>
     <string name="selected_day_empty">No reminders on this day.</string>
-    <string name="select_item_placeholder">Select an item to inspect details</string>
 
     <!-- People -->
     <string name="people_search_placeholder">Search people…</string>
@@ -135,15 +132,12 @@
     <string name="people_age_format">Age %1$d</string>
     <string name="people_turns_age">Turns %1$d</string>
     <string name="people_birthday_label">Birthday</string>
-    <string name="people_relationship_label">Relationship</string>
     <string name="person_detail_age">Age</string>
     <string name="person_detail_days_to_birthday">Days to Birthday</string>
     <string name="person_detail_zodiac">Zodiac</string>
     <string name="person_detail_relationship">Relationship</string>
-    <string name="person_detail_gender">Gender</string>
     <string name="person_detail_notes">Notes</string>
     <string name="person_detail_title">Person</string>
-    <string name="person_avatar_cd">%1$s photo</string>
     <string name="person_unavailable">This person is no longer available.</string>
     <string name="gender_male">Male</string>
     <string name="gender_female">Female</string>
@@ -236,7 +230,6 @@
     <string name="preview_repeating">Repeating</string>
     <string name="preview_date">Date</string>
     <string name="preview_default_title">Reminder</string>
-    <string name="preview_repeating_suffix">%1$s</string>
     <string name="preview_offset_same_day">Same day</string>
     <string name="preview_notification_item">%1$s · %2$s%3$s</string>
 
@@ -350,7 +343,6 @@
 
     <!-- Settings -->
     <string name="settings_appearance_title">Appearance &amp; Personalization</string>
-    <string name="settings_appearance_desc">Theme mode, Material You colors, accent, density, and motion</string>
     <string name="settings_telegram_title">Telegram Bot Setup</string>
     <string name="settings_telegram_steps">1. Message @BotFather on Telegram.\n2. Send /newbot and follow instructions.\n3. Copy the HTTP API Token and paste it below.</string>
     <string name="settings_telegram_saved_token">Saved Token</string>

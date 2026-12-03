@@ -119,7 +119,6 @@ dependencies {
   implementation(libs.androidx.compose.material3.adaptive.layout)
   implementation(libs.androidx.compose.material3.adaptive.navigation)
   implementation(libs.androidx.compose.material3.adaptive.navigation3)
-  implementation(libs.androidx.compose.material.icons.extended)
   implementation("com.composables:icons-lucide-android:2.2.1")
   implementation(libs.coil.compose)
   // Tooling

@@ -1,4 +1,4 @@
-package com.remindme.app.ui.components
+package com.remindme.app.ui.designsystem.tokens
 
 import com.composables.icons.lucide.R as LucideR
 
