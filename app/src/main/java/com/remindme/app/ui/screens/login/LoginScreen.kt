@@ -71,7 +71,8 @@ fun LoginScreen(
     deepLinkError: String? = null,
     onConsumeDeepLinkError: () -> Unit = {},
     onNavigateHome: () -> Unit,
-    onNavigateToMagicLink: () -> Unit = {}
+    onNavigateToMagicLink: () -> Unit = {},
+    onAuthenticatedNavigationDeferred: (Boolean) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val deepLinkState by AuthDeepLinkHandler.state.collectAsStateWithLifecycle()
@@ -342,7 +343,7 @@ fun LoginScreen(
                     Spacer(modifier = Modifier.height(SpacingTokens.xl))
 
                     RemindMeOutlinedButton(
-                        onClick = { viewModel.googleSignIn(context) },
+                        onClick = { viewModel.googleSignIn(context, onAuthenticatedNavigationDeferred) },
                         enabled = !uiState.isLoading,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -390,7 +391,7 @@ fun LoginScreen(
             confirmButton = {
                 RemindMeTextButton(onClick = {
                     viewModel.dismissConflictDialog()
-                    viewModel.googleSignIn(context)
+                    viewModel.googleSignIn(context, onAuthenticatedNavigationDeferred)
                 }) {
                     Text(text = stringResource(R.string.auth_continue_google))
                 }
@@ -407,8 +408,17 @@ fun LoginScreen(
         RemindMeSetPasswordDialog(
             title = stringResource(R.string.auth_set_password_title),
             body = stringResource(R.string.auth_set_password_body),
-            onSave = viewModel::savePassword,
-            onDismiss = viewModel::dismissSetPasswordDialog
+            externalError = uiState.error,
+            isSaving = uiState.isLoading,
+            onSave = { password ->
+                viewModel.savePassword(password) {
+                    onAuthenticatedNavigationDeferred(false)
+                }
+            },
+            onDismiss = {
+                onAuthenticatedNavigationDeferred(false)
+                viewModel.dismissSetPasswordDialog()
+            }
         )
     }
 
@@ -469,7 +479,7 @@ fun RemindMeSetPasswordDialog(
     val mismatchText = stringResource(R.string.auth_passwords_mismatch_short)
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isSaving) onDismiss() },
         shape = ShapeTokens.extraLarge,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = { Text(text = title) },

@@ -188,8 +188,12 @@ class LoginViewModel : ViewModel() {
         }
     }
 
-    fun googleSignIn(context: Context) {
+    fun googleSignIn(
+        context: Context,
+        onAuthenticatedNavigationDeferred: (Boolean) -> Unit = {}
+    ) {
         viewModelScope.launch {
+            var keepNavigationDeferred = false
             _uiState.update { it.copy(isLoading = true, error = null, message = null) }
             AuthDeepLinkHandler.clearPendingPasswordRecovery(context)
             try {
@@ -243,11 +247,16 @@ class LoginViewModel : ViewModel() {
                     val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
                     val idToken = googleIdTokenCredential.idToken
 
+                    // Supabase emits Authenticated as soon as the ID token is exchanged.
+                    // Keep the login destination alive until the user saves or cancels the
+                    // optional password setup prompt.
+                    onAuthenticatedNavigationDeferred(true)
                     SupabaseManager.client.auth.signInWith(IDToken) {
                         this.provider = Google
                         this.idToken = idToken
                     }
 
+                    keepNavigationDeferred = true
                     _uiState.update { it.copy(showSetPasswordDialog = true) }
                 } else {
                     _uiState.update { it.copy(error = "Unexpected credential type") }
@@ -259,6 +268,9 @@ class LoginViewModel : ViewModel() {
                 Log.e("LoginViewModel", "Google sign-in failed", e)
                 _uiState.update { it.copy(error = "Google sign-in failed. Please try again.") }
             } finally {
+                if (!keepNavigationDeferred) {
+                    onAuthenticatedNavigationDeferred(false)
+                }
                 _uiState.update { it.copy(isLoading = false) }
             }
         }
@@ -274,17 +286,18 @@ class LoginViewModel : ViewModel() {
         }
     }
 
-    fun savePassword(password: String) {
+    fun savePassword(password: String, onSaved: () -> Unit = {}) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+            _uiState.update { it.copy(isLoading = true, error = null) }
             try {
                 SupabaseManager.client.auth.updateUser {
                     this.password = password
                 }
                 _uiState.update { it.copy(message = "Password set! You can now sign in with email too.", messageIsError = false, showSetPasswordDialog = false) }
+                onSaved()
                 _navigateHome.emit(Unit)
             } catch (e: Exception) {
-                _uiState.update { it.copy(message = "Failed to set password. Please try again.", messageIsError = true) }
+                _uiState.update { it.copy(error = "Failed to set password. Please try again.") }
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
             }

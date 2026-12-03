@@ -83,6 +83,7 @@ fun MainNavigation(
 ) {
     val context = LocalContext.current
     var sessionStatus by remember { mutableStateOf<SessionStatus?>(null) }
+    var deferAuthenticatedNavigation by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         SupabaseManager.client.auth.sessionStatus.collectLatest { status ->
@@ -145,7 +146,9 @@ fun MainNavigation(
                 }
                 OfflineSyncScheduler.runNow(context)
                 val top = backStack.lastOrNull()
-                if (top == AuthCheck || top == Login || top == MagicLink) {
+                if (top == AuthCheck || top == MagicLink ||
+                    (top == Login && !deferAuthenticatedNavigation)
+                ) {
                     replaceRoot(Main)
                 }
                 onInitialAuthResolved()
@@ -283,7 +286,8 @@ fun MainNavigation(
                     deepLinkError = deepLinkError,
                     onConsumeDeepLinkError = { deepLinkError = null },
                     onNavigateHome = { replaceRoot(Main) },
-                    onNavigateToMagicLink = { backStack.add(MagicLink) }
+                    onNavigateToMagicLink = { backStack.add(MagicLink) },
+                    onAuthenticatedNavigationDeferred = { deferAuthenticatedNavigation = it }
                 )
             }
             entry<Main>(
