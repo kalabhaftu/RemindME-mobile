@@ -6,11 +6,11 @@
 com.remindme.app.ui/
   designsystem/
     theme/        # RemindMeTheme, ColorSchemes (Light, Dark, AMOLED, Dynamic, Curated, Custom Accent), Type
-    tokens/       # SpacingTokens, SizeTokens, ShapeTokens, AppIcons (Lucide vector mappings)
-    motion/       # MotionTokens, ReducedMotion / AnimationLevel, M3 Expressive MotionScheme helpers
+    tokens/       # SpacingTokens, SizeTokens (touch targets, icons, borders, swatches), ShapeTokens, AppIcons, LocalizedLabels
+    motion/       # MotionTokens, InstantMotionScheme, ANIMATOR_DURATION_SCALE observer, M3 Expressive MotionScheme helpers
     components/   # Expressive buttons, cards, inputs, dialogs, sheets, pull-to-refresh, loaders, status banners
-  adaptive/       # WindowAdaptiveInfo helpers, pane/grid column rules, content max widths, foldable awareness
-  navigation/     # Navigation 3 keys, adaptive NavigationSuiteScaffold shell, ListDetailSceneStrategy
+  adaptive/       # WindowAdaptiveInfo helpers, pane/grid column rules, content max widths, foldable posture & hingeGapDp
+  navigation/     # Navigation 3 keys, NavEntryOwner ViewModelStore decorator, NavigationSuiteScaffold shell, ListDetailSceneStrategy
   preferences/    # AppearancePreferences model & DataStore repository
   screens/        # Rewritten feature screens + ViewModels
   previews/       # Multi-device, theme, font-scale, and state Compose Previews

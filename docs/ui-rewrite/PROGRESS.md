@@ -1,7 +1,7 @@
 # Rewrite Progress Tracker
 
 **Active Branch:** `feat/material3-expressive-rewrite`  
-**Current Phase:** Complete — Phases 1–11 Verified & Ready for Review
+**Current Phase:** Complete — Phases 1–12 Verified & Ready for Review
 
 ## Phase Checklist
 
@@ -13,6 +13,6 @@
 - [x] **Phase 6:** All secondary surfaces, dialogs, bottom sheets, menus, snackbars, and loading/error/empty/offline/success states rewritten and verified.
 - [x] **Phase 7:** Comprehensive `AppearanceSettingsScreen` (System/Light/Dark/AMOLED, Dynamic Color with API fallback, 5 curated themes, curated + custom hue accent, Standard/Compact density, Motion modes + disable nonessential toggle, Live Preview, Restore Defaults) verified (`compileDebugKotlin` green).
 - [x] **Phase 8:** Accessibility (`48dp` targets, TalkBack labels/roles, contrast verified in tests, `200%` font scale previews & layout support, RTL start/end spacing, reduced/disabled motion) and adaptive layout previews (`ui/previews/RemindMePreviews.kt`).
-- [x] **Phase 9:** Performance & leak fixes (`NotificationsViewModel.onCleared()`, `ComputedFields` leap-year fix), JVM unit tests (`DesignSystemAndThemeTest`, `ComputedFieldsAndOccurrenceTest`, `OccurrenceSchedulerTest` — 11/11 passing), and Compose instrumented test suite (`MainScreenTest`, `RemindMeUiRewriteTest` compiling with 0 warnings via `junit4.v2.createAndroidComposeRule`).
-- [x] **Phase 10:** Complete removal of legacy `ui/components`, `ui/theme`, `ui/utils`, `DataRepository.kt`, `ZODIAC_GLYPHS`, unused `strings.xml` entries, and unused Gradle dependencies/plugins (`jetbrains.compose`, `kyant-shapes`, `material-icons-extended`), plus resolution of Lint `NonObservableLocale`, `ModifierParameter`, `QueryPermissionsNeeded`, and KTX findings.
-- [x] **Phase 11:** Final validation (`testDebugUnitTest`, `compileDebugAndroidTestKotlin`, `lintDebug`, `assembleDebug`, `assembleRelease` all succeeded), synchronized documentation, and clean Git commits on `feat/material3-expressive-rewrite`.
+- [x] **Phase 9:** Performance & leak fixes (`NotificationsViewModel.onCleared()`, `ComputedFields` leap-year fix), JVM unit tests (`DesignSystemAndThemeTest`, `ComputedFieldsAndOccurrenceTest`, `OccurrenceSchedulerTest`), and Compose instrumented test suite (`MainScreenTest`, `RemindMeUiRewriteTest` via `junit4.v2.createAndroidComposeRule`).
+- [x] **Phase 10:** Complete removal of legacy `ui/components`, `ui/theme`, `ui/utils`, `DataRepository.kt`, `ZODIAC_GLYPHS`, unused `strings.xml` entries, and unused Gradle dependencies/plugins (`jetbrains.compose`, `kyant-shapes`, `material-icons-extended`).
+- [x] **Phase 11–12:** Full post-rewrite parity, runtime crash, localization, accessibility, and Lint audit fixes: custom `NavigationViewModelDecorator` (`APPLICATION_KEY` + `INITIALIZED` `SavedStateRegistryOwner`), non-blocking `Dispatchers.IO` FCM registration, `RemindMePasswordField` stale-closure clearing fix, offline banner on auth screens, `200%` font-scale button/row stacking, foldable `hingeGapDp`, `LocalizedLabels`, `clearError()` snackbar dismissal across all ViewModels, `androidx.fragment:1.5.7` constraint + `NonObservableLocale`/`DefaultLocale` fixes, dead code cleanup (`QuickAddSheet.kt`, `AppConstants.kt`, unused launcher XMLs/strings), regression tests (`MotionAndTokensRegressionTest`, `RemindMeUiRewriteTest`), and verified `14/14` unit tests + `0` Lint Fatal/Errors + clean debug/release APK builds.

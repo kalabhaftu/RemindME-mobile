@@ -24,7 +24,7 @@
 - [x] `AppearanceSettingsScreen` (replacing `ThemeSelectorScreen`)
 
 ## Secondary Surfaces, Sheets, Dialogs & States
-- [x] `QuickAddSheet` (ModalBottomSheet) + M3 `FloatingActionButtonMenu` on Dashboard
+- [x] M3 `FloatingActionButtonMenu` Quick Add on Main Shell / Dashboard (superseding legacy `QuickAddSheet.kt`)
 - [x] `SelectedDaySheet` (ModalBottomSheet)
 - [x] `CreateTemplateSheet` (ModalBottomSheet)
 - [x] Country Picker Sheet (ModalBottomSheet)

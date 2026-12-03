@@ -29,6 +29,16 @@
 9. **Leap-Year Crash in `ComputedFields.calculateDaysToBirthday` (Found in Phase 9 Testing) — RESOLVED:**
    - Clamped Feb 29 birthdates for non-leap target years before `LocalDate.of(...)` (verified by `ComputedFieldsAndOccurrenceTest`).
 
-10. **Device/Emulator Availability (Environmental Constraint — OPEN):**
+10. **Navigation 3 `AndroidViewModel` `APPLICATION_KEY` & `SavedStateRegistryOwner` Lifecycle Crash — RESOLVED:**
+   - `rememberViewModelStoreNavEntryDecorator()` (`lifecycle-viewmodel-navigation3:2.10.0`) omitted `APPLICATION_KEY` from `defaultViewModelCreationExtras` and asserted `INITIALIZED` on the incoming `SavedStateRegistryOwner` lifecycle, crashing `viewModel()` calls for `AndroidViewModel` destinations (e.g. `DashboardViewModel`, `SettingsViewModel`) and subsequent route transitions.
+   - Replaced with `rememberRemindMeViewModelStoreNavEntryDecorator()` (`NavigationViewModelDecorator.kt`) providing per-entry `NavEntryOwner` with `APPLICATION_KEY`, `SavedStateViewModelFactory(application, owner)`, and an `INITIALIZED` `LifecycleRegistry` synced to host lifecycle; covered by `RemindMeUiRewriteTest`.
+
+11. **Auth-to-Main Navigation Blocking on Push Token Registration & Password Field Clearing Bug — RESOLVED:**
+   - Moved `PushTokenRegistrar.registerCurrentToken()` onto background `Dispatchers.IO` after transitioning to `Main`, and fixed `RemindMePasswordField` via `rememberUpdatedState` so deleting back to `""` reliably notifies callers (`RemindMeUiRewriteTest` regression test added).
+
+12. **Design System Compliance, Localization & Lint Diagnostics — RESOLVED:**
+   - Extracted remaining hardcoded labels into `LocalizedLabels.kt` + `AccentSeedOption.labelRes`, added live `ANIMATOR_DURATION_SCALE` observation + `InstantMotionScheme`, restored calendar custom accent dot / non-color overdue badges, added `200%` font-scale responsive stacking and foldable `hingeGapDp`, aligned `androidx.fragment:1.5.7` (`InvalidFragmentVersionForActivityResult`), fixed `NonObservableLocale` and `DefaultLocale`, removed unused `QuickAddSheet.kt` / `AppConstants.kt` / unused resources.
+
+13. **Device/Emulator Availability (Environmental Constraint — OPEN):**
    - `adb devices` reports no attached physical devices or emulators locally.
-   - **Status:** Verified via JVM unit tests (`11/11` passed), `lintDebug` (`0` errors), `compileDebugAndroidTestKotlin` (`0` warnings), `assembleDebug`, `assembleRelease`, and Compose Previews; on-device `connectedDebugAndroidTest` execution awaits an attached Android device or emulator.
+   - **Status:** Verified via JVM unit tests (`14/14` passed), `lintDebug` (`0` Fatal, `0` Error), `compileDebugAndroidTestKotlin`, `assembleDebug`, `assembleRelease`, and Compose Previews; on-device `connectedDebugAndroidTest` execution awaits an attached Android device or emulator.
