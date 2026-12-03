@@ -3,6 +3,7 @@ package com.remindme.app.ui.navigation
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.widget.Toast
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,12 +23,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -35,6 +38,8 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.remindme.app.R
 import com.remindme.app.data.AuthCache
+import com.remindme.app.data.remote.AuthDeepLinkHandler
+import com.remindme.app.data.remote.AuthDeepLinkState
 import com.remindme.app.data.remote.SupabaseManager
 import com.remindme.app.data.repository.OfflineReminderRepository
 import com.remindme.app.data.repository.ReminderRepository
@@ -51,6 +56,7 @@ import com.remindme.app.ui.screens.add.AddTaskScreen
 import com.remindme.app.ui.screens.edit.EditReminderScreen
 import com.remindme.app.ui.screens.login.LoginScreen
 import com.remindme.app.ui.screens.login.MagicLinkScreen
+import com.remindme.app.ui.screens.login.RemindMeSetPasswordDialog
 import com.remindme.app.ui.screens.main.MainScreen
 import com.remindme.app.ui.screens.notifications.NotificationHelpScreen
 import com.remindme.app.ui.screens.notifications.NotificationsScreen
@@ -88,6 +94,13 @@ fun MainNavigation(
     val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>()
     val motion = RemindMeThemeTokens.motion
     val ioScope = rememberCoroutineScope()
+    val deepLinkState by AuthDeepLinkHandler.state.collectAsStateWithLifecycle()
+    // Callback errors are one-shot UI events. Saving this value can replay an expired-link
+    // banner after Android restores the activity even though the callback was already consumed.
+    var deepLinkError by remember { mutableStateOf<String?>(null) }
+    var showPasswordRecoveryDialog by rememberSaveable { mutableStateOf(false) }
+    var recoverySaving by remember { mutableStateOf(false) }
+    var recoveryError by remember { mutableStateOf<String?>(null) }
 
     fun replaceRoot(destination: NavKey) {
         if (backStack.isEmpty()) {
@@ -131,7 +144,8 @@ fun MainNavigation(
                     AuthCache.saveUser(context, user.id, user.email)
                 }
                 OfflineSyncScheduler.runNow(context)
-                if (backStack.lastOrNull() == AuthCheck || backStack.lastOrNull() == Login) {
+                val top = backStack.lastOrNull()
+                if (top == AuthCheck || top == Login || top == MagicLink) {
                     replaceRoot(Main)
                 }
                 onInitialAuthResolved()
@@ -177,6 +191,25 @@ fun MainNavigation(
                 }
                 onInitialAuthResolved()
             }
+        }
+    }
+
+    LaunchedEffect(deepLinkState) {
+        when (val current = deepLinkState) {
+            is AuthDeepLinkState.Error -> {
+                deepLinkError = current.message
+                if (backStack.lastOrNull() == AuthCheck) {
+                    replaceRoot(Login)
+                }
+                onInitialAuthResolved()
+                AuthDeepLinkHandler.consumeEvent(current.eventId)
+            }
+            is AuthDeepLinkState.RecoveryReady -> {
+                showPasswordRecoveryDialog = true
+                recoveryError = null
+                AuthDeepLinkHandler.consumeEvent(current.eventId)
+            }
+            else -> Unit
         }
     }
 
@@ -247,6 +280,8 @@ fun MainNavigation(
             }
             entry<Login> {
                 LoginScreen(
+                    deepLinkError = deepLinkError,
+                    onConsumeDeepLinkError = { deepLinkError = null },
                     onNavigateHome = { replaceRoot(Main) },
                     onNavigateToMagicLink = { backStack.add(MagicLink) }
                 )
@@ -365,6 +400,8 @@ fun MainNavigation(
             }
             entry<MagicLink> {
                 MagicLinkScreen(
+                    deepLinkError = deepLinkError,
+                    onConsumeDeepLinkError = { deepLinkError = null },
                     onNavigateHome = { replaceRoot(Main) },
                     onBack = { popBack() }
                 )
@@ -396,6 +433,38 @@ fun MainNavigation(
             }
         }
     )
+
+    if (showPasswordRecoveryDialog) {
+        val resetSuccessText = stringResource(R.string.auth_reset_password_success)
+        val resetFailText = stringResource(R.string.auth_forgot_password_error)
+        RemindMeSetPasswordDialog(
+            title = stringResource(R.string.auth_reset_password_title),
+            body = stringResource(R.string.auth_reset_password_body),
+            externalError = recoveryError,
+            isSaving = recoverySaving,
+            onSave = { newPassword ->
+                recoverySaving = true
+                recoveryError = null
+                ioScope.launch {
+                    try {
+                        SupabaseManager.client.auth.updateUser {
+                            this.password = newPassword
+                        }
+                        showPasswordRecoveryDialog = false
+                        Toast.makeText(context, resetSuccessText, Toast.LENGTH_LONG).show()
+                    } catch (e: Exception) {
+                        recoveryError = resetFailText
+                    } finally {
+                        recoverySaving = false
+                    }
+                }
+            },
+            onDismiss = {
+                showPasswordRecoveryDialog = false
+                recoveryError = null
+            }
+        )
+    }
 }
 
 private fun isDeviceOnline(context: Context): Boolean = runCatching {

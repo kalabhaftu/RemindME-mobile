@@ -1,6 +1,8 @@
 package com.remindme.app.ui
 
 import android.app.Application
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +22,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -34,6 +38,8 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.remindme.app.R
+import com.remindme.app.data.remote.AuthDeepLinkHandler
+import com.remindme.app.data.remote.AuthDeepLinkState
 import com.remindme.app.ui.designsystem.components.NotificationPrefsEditor
 import com.remindme.app.ui.designsystem.components.RemindMeOfflineBanner
 import com.remindme.app.ui.designsystem.components.RemindMePasswordField
@@ -49,6 +55,7 @@ import com.remindme.app.ui.preferences.ContentDensity
 import com.remindme.app.ui.preferences.CuratedAccentSeeds
 import com.remindme.app.ui.preferences.MotionPreference
 import com.remindme.app.ui.preferences.ThemeMode
+import com.remindme.app.ui.screens.login.LoginScreen
 import com.remindme.app.ui.screens.settings.AppearanceSettingsScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -142,7 +149,7 @@ class RemindMeUiRewriteTest {
         }
 
         val whenText = composeTestRule.activity.getString(R.string.notif_lead_morning_short)
-        composeTestRule.onNodeWithText(whenText).performClick()
+        composeTestRule.onAllNodesWithText(whenText).onFirst().performClick()
         composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.notif_when_dialog_title))
             .assertIsDisplayed()
     }
@@ -228,6 +235,59 @@ class RemindMeUiRewriteTest {
         composeTestRule.runOnIdle {
             assertEquals("", observedPassword)
         }
+    }
+
+    @Test
+    fun authDeepLinkHandler_parsesExpiredFragmentAndEmitsExpiredError() {
+        val intent = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("remindme://login-callback#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired")
+        )
+
+        val handled = AuthDeepLinkHandler.handleIntent(composeTestRule.activity, intent)
+        assertTrue(handled)
+
+        val state = AuthDeepLinkHandler.state.value
+        assertTrue("Expected Error state, got $state", state is AuthDeepLinkState.Error)
+        val err = state as AuthDeepLinkState.Error
+        assertTrue(err.isExpired)
+        assertEquals(composeTestRule.activity.getString(R.string.auth_link_expired_error), err.message)
+
+        AuthDeepLinkHandler.consumeEvent(err.eventId)
+        assertTrue(AuthDeepLinkHandler.state.value is AuthDeepLinkState.Idle)
+    }
+
+    @Test
+    fun authDeepLinkHandler_parsesFragmentAndQueryParametersCleanly() {
+        val uri = Uri.parse("remindme://login-callback?type=recovery&token_hash=th_123#access_token=at+1&refresh_token=rt_2")
+        val params = AuthDeepLinkHandler.parseUriParameters(uri)
+
+        assertEquals("recovery", params["type"])
+        assertEquals("th_123", params["token_hash"])
+        assertEquals("at 1", params["access_token"])
+        assertEquals("rt_2", params["refresh_token"])
+    }
+
+    @Test
+    fun authDeepLinkHandler_doesNotTreatExplicitNonRecoveryCallbackAsPasswordReset() {
+        assertTrue(AuthDeepLinkHandler.isPasswordRecoveryCallback("recovery", false))
+        assertTrue(AuthDeepLinkHandler.isPasswordRecoveryCallback(null, true))
+        assertTrue(!AuthDeepLinkHandler.isPasswordRecoveryCallback("signup", true))
+        assertTrue(!AuthDeepLinkHandler.isPasswordRecoveryCallback("magiclink", true))
+    }
+
+    @Test
+    fun loginScreen_showsForgotPasswordButtonAndDialog() {
+        composeTestRule.setContent {
+            RemindMeTheme(preferences = AppearancePreferences(useDynamicColor = false)) {
+                LoginScreen(onNavigateHome = {})
+            }
+        }
+
+        val forgotLabel = composeTestRule.activity.getString(R.string.auth_forgot_password)
+        composeTestRule.onNodeWithText(forgotLabel).assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.auth_forgot_password_title))
+            .assertIsDisplayed()
     }
 
     private sealed interface TestRoute {

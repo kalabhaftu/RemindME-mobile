@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.verticalScroll
@@ -25,7 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +44,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.remindme.app.R
+import com.remindme.app.data.remote.AuthDeepLinkHandler
+import com.remindme.app.data.remote.AuthDeepLinkState
 import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
 import com.remindme.app.ui.designsystem.components.GoogleLogoMark
 import com.remindme.app.ui.designsystem.components.RemindMeCard
@@ -66,10 +68,14 @@ import com.remindme.app.ui.preferences.LocalIsOffline
 @Composable
 fun LoginScreen(
     viewModel: LoginViewModel = viewModel(),
+    deepLinkError: String? = null,
+    onConsumeDeepLinkError: () -> Unit = {},
     onNavigateHome: () -> Unit,
     onNavigateToMagicLink: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val deepLinkState by AuthDeepLinkHandler.state.collectAsStateWithLifecycle()
+    val isVerifyingLink = deepLinkState is AuthDeepLinkState.Processing
     val context = LocalContext.current
     val spacing = RemindMeThemeTokens.spacing
     val motion = RemindMeThemeTokens.motion
@@ -77,6 +83,13 @@ fun LoginScreen(
 
     LaunchedEffect(Unit) {
         viewModel.resetDialogs()
+    }
+
+    LaunchedEffect(deepLinkError) {
+        if (!deepLinkError.isNullOrBlank()) {
+            viewModel.showExternalError(deepLinkError)
+            onConsumeDeepLinkError()
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -220,6 +233,28 @@ fun LoginScreen(
                                     if (!uiState.isLoading) viewModel.submit()
                                 }
                             )
+
+                            if (!uiState.isSignUpMode) {
+                                RemindMeTextButton(
+                                    onClick = viewModel::openForgotPasswordDialog,
+                                    enabled = !uiState.isLoading && !isVerifyingLink,
+                                    modifier = Modifier.align(Alignment.End)
+                                ) {
+                                    Text(text = stringResource(R.string.auth_forgot_password))
+                                }
+                            }
+
+                            AnimatedVisibility(
+                                visible = isVerifyingLink,
+                                enter = motion.expandContent(),
+                                exit = motion.collapseContent()
+                            ) {
+                                AuthFeedbackBanner(
+                                    text = stringResource(R.string.auth_link_verifying),
+                                    isError = false,
+                                    onResendVerification = null
+                                )
+                            }
 
                             AnimatedVisibility(
                                 visible = uiState.error != null,
@@ -369,66 +404,133 @@ fun LoginScreen(
     }
 
     if (uiState.showSetPasswordDialog) {
-        var newPassword by remember { mutableStateOf("") }
-        var confirmPassword by remember { mutableStateOf("") }
-        var validationError by remember { mutableStateOf<String?>(null) }
-        val mismatchText = stringResource(R.string.auth_passwords_mismatch_short)
+        RemindMeSetPasswordDialog(
+            title = stringResource(R.string.auth_set_password_title),
+            body = stringResource(R.string.auth_set_password_body),
+            onSave = viewModel::savePassword,
+            onDismiss = viewModel::dismissSetPasswordDialog
+        )
+    }
 
+    if (uiState.showForgotPasswordDialog) {
+        var resetEmail by rememberSaveable(uiState.email) { mutableStateOf(uiState.email) }
         AlertDialog(
-            onDismissRequest = viewModel::dismissSetPasswordDialog,
+            onDismissRequest = viewModel::dismissForgotPasswordDialog,
             shape = ShapeTokens.extraLarge,
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            title = { Text(text = stringResource(R.string.auth_set_password_title)) },
+            title = { Text(text = stringResource(R.string.auth_forgot_password_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(SpacingTokens.md)) {
                     Text(
-                        text = stringResource(R.string.auth_set_password_body),
+                        text = stringResource(R.string.auth_forgot_password_body),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    RemindMePasswordField(
-                        value = newPassword,
-                        onValueChange = {
-                            newPassword = it
-                            validationError = null
-                        },
-                        label = stringResource(R.string.auth_new_password)
-                    )
-                    RemindMePasswordField(
-                        value = confirmPassword,
-                        onValueChange = {
-                            confirmPassword = it
-                            validationError = null
-                        },
-                        label = stringResource(R.string.auth_confirm_password)
-                    )
-                    validationError?.let { err ->
-                        Text(
-                            text = err,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
+                    RemindMeTextField(
+                        value = resetEmail,
+                        onValueChange = { resetEmail = it },
+                        label = stringResource(R.string.auth_email),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Email,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = { viewModel.sendPasswordReset(context, resetEmail) }
                         )
-                    }
+                    )
                 }
             },
             confirmButton = {
-                RemindMeTextButton(onClick = {
-                    if (newPassword == confirmPassword && newPassword.length >= 8) {
-                        viewModel.savePassword(newPassword)
-                    } else {
-                        validationError = mismatchText
-                    }
-                }) {
-                    Text(text = stringResource(R.string.action_save))
+                RemindMeTextButton(onClick = { viewModel.sendPasswordReset(context, resetEmail) }) {
+                    Text(text = stringResource(R.string.auth_forgot_password_send))
                 }
             },
             dismissButton = {
-                RemindMeTextButton(onClick = viewModel::dismissSetPasswordDialog) {
+                RemindMeTextButton(onClick = viewModel::dismissForgotPasswordDialog) {
                     Text(text = stringResource(R.string.action_cancel))
                 }
             }
         )
     }
+}
+
+@Composable
+fun RemindMeSetPasswordDialog(
+    title: String,
+    body: String,
+    externalError: String? = null,
+    isSaving: Boolean = false,
+    onSave: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var newPassword by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var validationError by remember { mutableStateOf<String?>(null) }
+    val mismatchText = stringResource(R.string.auth_passwords_mismatch_short)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = ShapeTokens.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = { Text(text = title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(SpacingTokens.md)) {
+                Text(
+                    text = body,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                RemindMePasswordField(
+                    value = newPassword,
+                    onValueChange = {
+                        newPassword = it
+                        validationError = null
+                    },
+                    label = stringResource(R.string.auth_new_password),
+                    enabled = !isSaving
+                )
+                RemindMePasswordField(
+                    value = confirmPassword,
+                    onValueChange = {
+                        confirmPassword = it
+                        validationError = null
+                    },
+                    label = stringResource(R.string.auth_confirm_password),
+                    enabled = !isSaving
+                )
+                val shownError = validationError ?: externalError
+                shownError?.let { err ->
+                    Text(
+                        text = err,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            RemindMeTextButton(
+                onClick = {
+                    if (newPassword == confirmPassword && newPassword.length >= 8) {
+                        onSave(newPassword)
+                    } else {
+                        validationError = mismatchText
+                    }
+                },
+                enabled = !isSaving
+            ) {
+                Text(text = stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            RemindMeTextButton(
+                onClick = onDismiss,
+                enabled = !isSaving
+            ) {
+                Text(text = stringResource(R.string.action_cancel))
+            }
+        }
+    )
 }
 
 @Composable

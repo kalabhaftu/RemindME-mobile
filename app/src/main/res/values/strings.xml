@@ -532,4 +532,24 @@
     <string name="zodiac_aquarius">Aquarius</string>
     <string name="zodiac_pisces">Pisces</string>
     <string name="zodiac_unknown">Unknown</string>
+
+    <!-- Auth Deep Links, Forgot Password & Google Sign-In Diagnostics -->
+    <string name="auth_forgot_password">Forgot password?</string>
+    <string name="auth_forgot_password_title">Reset Password</string>
+    <string name="auth_forgot_password_body">Enter the email associated with your account and we will send you a password reset link.</string>
+    <string name="auth_forgot_password_send">Send Reset Link</string>
+    <string name="auth_forgot_password_sent">Password reset email sent to %1$s! Open the link on this phone to set a new password.</string>
+    <string name="auth_forgot_password_error">Could not send password reset email. Please verify the address or wait a moment before trying again.</string>
+    <string name="auth_invalid_email_error">Please enter a valid email address.</string>
+    <string name="auth_reset_password_title">Choose a New Password</string>
+    <string name="auth_reset_password_body">Your recovery link was verified. Set a new password (at least 8 characters) for your account.</string>
+    <string name="auth_reset_password_success">Password updated! You are signed in.</string>
+    <string name="auth_link_expired_error">This sign-in or reset link has expired or has already been used. Please request a new one.</string>
+    <string name="auth_link_pkce_mismatch">This link could not be verified in the current app session. Please request a new magic link inside RemindME and open it on this device.</string>
+    <string name="auth_link_missing_params">The sign-in link was incomplete or invalid. Please request a new magic link.</string>
+    <string name="auth_link_failed_generic">Could not complete sign-in from that link. Please try requesting a new one.</string>
+    <string name="auth_link_verifying">Completing sign-in…</string>
+    <string name="magic_link_try_different">Use a different email</string>
+    <string name="magic_link_resend">Resend magic link</string>
+    <string name="auth_google_no_credential">Google sign-in could not start on this device. Try again or use Email / Magic Link.</string>
 </resources>

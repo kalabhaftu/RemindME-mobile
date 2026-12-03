@@ -86,6 +86,7 @@ android {
       }
       jniLibs {
         useLegacyPackaging = true
+        keepDebugSymbols += listOf("**/libandroidx.graphics.path.so", "**/libdatastore_shared_counter.so")
       }
     }
 }

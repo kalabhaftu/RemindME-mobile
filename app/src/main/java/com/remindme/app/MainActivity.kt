@@ -34,7 +34,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.remindme.app.data.remote.SupabaseManager
+import com.remindme.app.data.remote.AuthDeepLinkHandler
 import com.remindme.app.services.LaunchUpdateNotifier
 import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.components.RemindMeIcon
@@ -49,7 +49,6 @@ import com.remindme.app.ui.preferences.AppearancePreferencesRepository
 import com.remindme.app.ui.preferences.LocalAppearancePreferencesRepository
 import com.remindme.app.ui.preferences.LocalIsOffline
 import com.remindme.app.ui.preferences.rememberIsOffline
-import io.github.jan.supabase.auth.handleDeeplinks
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
@@ -187,7 +186,7 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        SupabaseManager.client.handleDeeplinks(intent)
+        AuthDeepLinkHandler.handleIntent(this, intent)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -195,7 +194,7 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         pendingReminderId = intent.getStringExtra("open_reminder_id")
         pendingReminderCategory = intent.getStringExtra("open_reminder_category")
-        SupabaseManager.client.handleDeeplinks(intent)
+        AuthDeepLinkHandler.handleIntent(this, intent)
     }
 
     private fun askNotificationPermission() {

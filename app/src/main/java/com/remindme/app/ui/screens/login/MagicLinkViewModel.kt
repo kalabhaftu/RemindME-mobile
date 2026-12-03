@@ -46,6 +46,10 @@ class MagicLinkViewModel : ViewModel() {
 
     fun updateEmail(e: String) = _uiState.update { it.copy(email = e, error = null) }
 
+    fun showExternalError(msg: String) = _uiState.update {
+        it.copy(step = MagicLinkStep.ERROR, error = msg)
+    }
+
     fun sendMagicLink() {
         val email = _uiState.value.email.trim().lowercase()
         if (!email.matches(Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"))) {
@@ -73,4 +77,6 @@ class MagicLinkViewModel : ViewModel() {
     }
 
     fun retry() = _uiState.update { it.copy(step = MagicLinkStep.INPUT, error = null) }
+
+    fun resendMagicLink() = sendMagicLink()
 }

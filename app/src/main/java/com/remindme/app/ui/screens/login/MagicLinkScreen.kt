@@ -33,6 +33,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.remindme.app.R
+import com.remindme.app.data.remote.AuthDeepLinkHandler
+import com.remindme.app.data.remote.AuthDeepLinkState
 import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
 import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.components.RemindMeCard
@@ -40,6 +42,7 @@ import com.remindme.app.ui.designsystem.components.RemindMeIcon
 import com.remindme.app.ui.designsystem.components.RemindMeLoadingIndicator
 import com.remindme.app.ui.designsystem.components.RemindMeOfflineBanner
 import com.remindme.app.ui.designsystem.components.RemindMePrimaryButton
+import com.remindme.app.ui.designsystem.components.RemindMeTextButton
 import com.remindme.app.ui.designsystem.components.RemindMeTextField
 import com.remindme.app.ui.designsystem.components.RemindMeTonalButton
 import com.remindme.app.ui.designsystem.components.RemindMeTopAppBar
@@ -53,12 +56,22 @@ import com.remindme.app.ui.preferences.LocalIsOffline
 @Composable
 fun MagicLinkScreen(
     viewModel: MagicLinkViewModel = viewModel(),
+    deepLinkError: String? = null,
+    onConsumeDeepLinkError: () -> Unit = {},
     onNavigateHome: () -> Unit,
     onBack: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val deepLinkState by AuthDeepLinkHandler.state.collectAsStateWithLifecycle()
     val spacing = RemindMeThemeTokens.spacing
     val motion = RemindMeThemeTokens.motion
+
+    LaunchedEffect(deepLinkError) {
+        if (!deepLinkError.isNullOrBlank()) {
+            viewModel.showExternalError(deepLinkError)
+            onConsumeDeepLinkError()
+        }
+    }
 
     LaunchedEffect(uiState.isAuthenticated) {
         if (uiState.isAuthenticated) onNavigateHome()
@@ -96,14 +109,14 @@ fun MagicLinkScreen(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 ) {
                     AnimatedContent(
-                        targetState = uiState.step,
+                        targetState = if (deepLinkState is AuthDeepLinkState.Processing) MagicLinkStep.SENDING else uiState.step,
                         transitionSpec = { motion.tabEnter() togetherWith motion.tabExit() },
                         label = "magic_link_step"
                     ) { step ->
                         when (step) {
                             MagicLinkStep.INPUT -> InputStep(uiState, viewModel)
-                            MagicLinkStep.SENDING -> SendingStep()
-                            MagicLinkStep.SENT -> SentStep()
+                            MagicLinkStep.SENDING -> SendingStep(isVerifying = deepLinkState is AuthDeepLinkState.Processing)
+                            MagicLinkStep.SENT -> SentStep(viewModel)
                             MagicLinkStep.NOT_FOUND -> NotFoundStep(viewModel, onBack)
                             MagicLinkStep.ERROR -> ErrorStep(uiState, viewModel)
                         }
@@ -186,7 +199,7 @@ private fun InputStep(
 }
 
 @Composable
-private fun SendingStep() {
+private fun SendingStep(isVerifying: Boolean = false) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -199,7 +212,7 @@ private fun SendingStep() {
         )
         Spacer(modifier = Modifier.height(SpacingTokens.xl))
         Text(
-            text = stringResource(R.string.magic_link_sending),
+            text = stringResource(if (isVerifying) R.string.auth_link_verifying else R.string.magic_link_sending),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -208,7 +221,7 @@ private fun SendingStep() {
 }
 
 @Composable
-private fun SentStep() {
+private fun SentStep(viewModel: MagicLinkViewModel) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -257,6 +270,20 @@ private fun SentStep() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
+        Spacer(modifier = Modifier.height(SpacingTokens.lg))
+        RemindMeTonalButton(
+            onClick = { viewModel.resendMagicLink() },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(text = stringResource(R.string.magic_link_resend))
+        }
+        Spacer(modifier = Modifier.height(SpacingTokens.xs))
+        RemindMeTextButton(
+            onClick = { viewModel.retry() },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(text = stringResource(R.string.magic_link_try_different))
+        }
     }
 }
 
