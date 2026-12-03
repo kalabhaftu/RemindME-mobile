@@ -20,8 +20,8 @@
 - [x] `TemplatesScreen`
 - [x] `NotificationsScreen` (Upcoming / In-App / Missed tabs)
 - [x] `NotificationHelpScreen`
-- [ ] `SettingsScreen`
-- [ ] `AppearanceSettingsScreen` (replacing `ThemeSelectorScreen`)
+- [x] `SettingsScreen`
+- [x] `AppearanceSettingsScreen` (replacing `ThemeSelectorScreen`)
 
 ## Secondary Surfaces, Sheets, Dialogs & States
 - [x] `QuickAddSheet` (ModalBottomSheet) + M3 `FloatingActionButtonMenu` on Dashboard
@@ -32,8 +32,8 @@
 - [x] Date & Time Picker Dialogs (`DatePickerDialog`, `TimePicker` Dialog)
 - [x] Overflow & Contextual Menus (`DropdownMenu`)
 - [x] Auth Conflict & Set Password Dialogs
-- [/] Delete Confirmations & Clear Cache Confirmation Dialogs (`PersonDetail`, `EditReminder`, `ReminderPreview` done; `Settings` pending)
-- [ ] Calendar Manual Setup Guide Dialog
+- [x] Delete Confirmations & Clear Cache Confirmation Dialogs
+- [x] Calendar Manual Setup Guide Dialog
 - [x] Crash Recovery Dialog (`MainActivity`)
 - [x] Offline / Sync Pending Indicator Banner
 - [x] Unified Error / Retry Snackbar (`SnackbarHost`)
