@@ -77,18 +77,13 @@ fun resolveColorScheme(
     val context = LocalContext.current
     val baseScheme = if (useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else if (palette == ColorPalettePreset.CUSTOM) {
+        buildCustomColorScheme(
+            seed = Color(customAccentArgb.toInt()),
+            darkTheme = darkTheme
+        )
     } else {
-        when (palette) {
-            ColorPalettePreset.COBALT -> if (darkTheme) CobaltDark else CobaltLight
-            ColorPalettePreset.SAGE -> if (darkTheme) SageDark else SageLight
-            ColorPalettePreset.TERRACOTTA -> if (darkTheme) TerracottaDark else TerracottaLight
-            ColorPalettePreset.VIOLET -> if (darkTheme) VioletDark else VioletLight
-            ColorPalettePreset.OCEAN -> if (darkTheme) OceanDark else OceanLight
-            ColorPalettePreset.CUSTOM -> buildCustomColorScheme(
-                seed = Color(customAccentArgb.toInt()),
-                darkTheme = darkTheme
-            )
-        }
+        curatedColorScheme(palette = palette, darkTheme = darkTheme, amoled = false)
     }
 
     return if (darkTheme && amoled) {
@@ -96,6 +91,22 @@ fun resolveColorScheme(
     } else {
         baseScheme
     }
+}
+
+fun curatedColorScheme(
+    palette: ColorPalettePreset,
+    darkTheme: Boolean,
+    amoled: Boolean = false
+): ColorScheme {
+    val base = when (palette) {
+        ColorPalettePreset.COBALT -> if (darkTheme) CobaltDark else CobaltLight
+        ColorPalettePreset.SAGE -> if (darkTheme) SageDark else SageLight
+        ColorPalettePreset.TERRACOTTA -> if (darkTheme) TerracottaDark else TerracottaLight
+        ColorPalettePreset.VIOLET -> if (darkTheme) VioletDark else VioletLight
+        ColorPalettePreset.OCEAN -> if (darkTheme) OceanDark else OceanLight
+        ColorPalettePreset.CUSTOM -> if (darkTheme) CobaltDark else CobaltLight
+    }
+    return if (darkTheme && amoled) base.toAmoledScheme() else base
 }
 
 fun ColorScheme.toAmoledScheme(): ColorScheme = copy(

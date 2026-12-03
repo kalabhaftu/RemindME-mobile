@@ -31,12 +31,12 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -102,15 +102,7 @@ fun AppearanceSettingsScreen(
         ColorUtils.colorToHSL(preferences.customAccentArgb.toInt(), hsl)
         hsl[0]
     }
-    val hueSliderState = rememberSliderState(
-        value = initialHue,
-        trackRange = 0f..360f
-    )
-    LaunchedEffect(initialHue) {
-        if (kotlin.math.abs(hueSliderState.value - initialHue) > 1f) {
-            hueSliderState.value = initialHue
-        }
-    }
+    var sliderHue by remember(initialHue) { mutableFloatStateOf(initialHue) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -275,7 +267,7 @@ fun AppearanceSettingsScreen(
                                         modifier = Modifier
                                             .size(SizeTokens.iconLg)
                                             .clip(CircleShape)
-                                            .background(Color.hsl(hueSliderState.value, 0.72f, 0.46f))
+                                            .background(Color.hsl(sliderHue, 0.72f, 0.46f))
                                             .border(
                                                 1.dp,
                                                 MaterialTheme.colorScheme.outlineVariant,
@@ -284,10 +276,11 @@ fun AppearanceSettingsScreen(
                                     )
                                 }
                                 Slider(
-                                    state = hueSliderState,
-                                    onValueChange = { hue -> hueSliderState.value = hue },
+                                    value = sliderHue,
+                                    onValueChange = { hue -> sliderHue = hue },
+                                    valueRange = 0f..360f,
                                     onValueChangeFinished = {
-                                        val selectedColor = Color.hsl(hueSliderState.value, 0.72f, 0.46f)
+                                        val selectedColor = Color.hsl(sliderHue, 0.72f, 0.46f)
                                         val argb = 0xFF000000L or (selectedColor.toArgb().toLong() and 0x00FFFFFFL)
                                         scope.launch { repo.setCustomAccentArgb(argb) }
                                     }

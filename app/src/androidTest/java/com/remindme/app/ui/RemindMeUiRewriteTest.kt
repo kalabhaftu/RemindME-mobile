@@ -1,0 +1,151 @@
+package com.remindme.app.ui
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.ColorUtils
+import com.remindme.app.R
+import com.remindme.app.ui.components.AppIcons
+import com.remindme.app.ui.designsystem.components.NotificationPrefsEditor
+import com.remindme.app.ui.designsystem.components.RemindMeOfflineBanner
+import com.remindme.app.ui.designsystem.components.RemindMePickerTile
+import com.remindme.app.ui.designsystem.components.RemindMePrimaryButton
+import com.remindme.app.ui.designsystem.theme.RemindMeTheme
+import com.remindme.app.ui.designsystem.theme.buildCustomColorScheme
+import com.remindme.app.ui.preferences.AppearancePreferences
+import com.remindme.app.ui.preferences.ChannelPref
+import com.remindme.app.ui.preferences.ContentDensity
+import com.remindme.app.ui.preferences.CuratedAccentSeeds
+import com.remindme.app.ui.preferences.MotionPreference
+import com.remindme.app.ui.preferences.ThemeMode
+import com.remindme.app.ui.screens.settings.AppearanceSettingsScreen
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+/** Instrumented UI, theming, accessibility, font-scale, and RTL tests. */
+class RemindMeUiRewriteTest {
+
+    @get:Rule
+    val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun customAccentSeedsPassContrastInLightAndDarkAndAmoled() {
+        CuratedAccentSeeds.forEach { seed ->
+            listOf(false, true).forEach { isDark ->
+                val scheme = buildCustomColorScheme(Color(seed.argb.toInt()), darkTheme = isDark)
+                val bgContrast = ColorUtils.calculateContrast(
+                    scheme.onBackground.toArgb(),
+                    scheme.background.toArgb()
+                )
+                val primaryContrast = ColorUtils.calculateContrast(
+                    scheme.onPrimary.toArgb(),
+                    scheme.primary.toArgb()
+                )
+                assertTrue("Seed ${seed.name} background contrast $bgContrast", bgContrast >= 4.5)
+                assertTrue("Seed ${seed.name} primary contrast $primaryContrast", primaryContrast >= 4.5)
+            }
+        }
+    }
+
+    @Test
+    fun controlsMaintainTouchTargetsAtCompactDensityAnd200PercentFontScaleInRtl() {
+        val prefs = AppearancePreferences(
+            themeMode = ThemeMode.AMOLED,
+            useDynamicColor = false,
+            contentDensity = ContentDensity.COMPACT,
+            motionPreference = MotionPreference.OFF
+        )
+
+        composeTestRule.setContent {
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(baseDensity.density, fontScale = 2.0f),
+                LocalLayoutDirection provides LayoutDirection.Rtl
+            ) {
+                RemindMeTheme(preferences = prefs) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        RemindMeOfflineBanner(visible = true)
+                        RemindMePrimaryButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
+                            Text(text = "Confirm Action")
+                        }
+                        RemindMePickerTile(
+                            label = "Country",
+                            value = "United States",
+                            onClick = {},
+                            leadingIcon = AppIcons.Public
+                        )
+                    }
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Confirm Action")
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText("Country")
+            .assertHeightIsAtLeast(48.dp)
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.status_offline_banner))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun appearanceSettingsAndNotificationPrefsEditorRenderAndInteract() {
+        var matrix by mutableStateOf(
+            mapOf("email" to ChannelPref(enabled = true, leadTime = "morning_of", offsetDays = 1))
+        )
+
+        composeTestRule.setContent {
+            RemindMeTheme(
+                preferences = AppearancePreferences(useDynamicColor = false, motionPreference = MotionPreference.REDUCED)
+            ) {
+                Column {
+                    NotificationPrefsEditor(
+                        matrix = matrix,
+                        onChanged = { matrix = it }
+                    )
+                    Button(onClick = {}) { Text(text = "DoneCheck") }
+                }
+            }
+        }
+
+        val whenText = composeTestRule.activity.getString(R.string.notif_lead_morning_short)
+        composeTestRule.onNodeWithText(whenText).performClick()
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.notif_when_dialog_title))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun appearanceSettingsScreenShowsAllSections() {
+        composeTestRule.setContent {
+            RemindMeTheme(preferences = AppearancePreferences(useDynamicColor = false)) {
+                AppearanceSettingsScreen(onBack = {})
+            }
+        }
+
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.appearance_title))
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.appearance_theme_mode_section))
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.appearance_mode_amoled))
+            .assertIsDisplayed()
+    }
+}

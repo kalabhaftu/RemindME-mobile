@@ -10,13 +10,15 @@
 
 ---
 
-## 2. Verification Matrix (To Be Completed Across Phases 2–11)
+## 2. Phase 8–9 Rewrite Verification (Previews, Unit Tests, Instrumented Compilation)
 
-- [ ] Window Sizes: Compact (`< 600dp`), Medium (`600–839dp`), Expanded (`>= 840dp`)
-- [ ] Orientations: Portrait & Landscape
-- [ ] Themes: Light, Dark, AMOLED, Dynamic Color, Curated Themes, Custom Accent
-- [ ] Density: Standard & Compact
-- [ ] Font Scales: `1.0f` & `1.5f` / `2.0f`
-- [ ] Motion: Expressive, Reduced, Off
-- [ ] States: Loading, Success, Error, Empty, Offline
-- [ ] Gradle Checks: `testDebugUnitTest`, `compileDebugAndroidTestKotlin`, `lintDebug`, `assembleDebug`, `assembleRelease` (unsigned/test check)
+| Check | Command | Result | Notes |
+|---|---|---|---|
+| AAR Metadata & Compile | `.\gradlew.bat checkDebugAarMetadata testDebugUnitTest compileDebugAndroidTestKotlin --console=plain` | **PASSED** | `BUILD SUCCESSFUL`; `checkDebugAarMetadata`, `compileDebugKotlin`, `testDebugUnitTest`, and `compileDebugAndroidTestKotlin` (zero warnings on rewritten files and tests) all succeeded |
+| Physical Device / Emulator | `adb devices` | **NONE ATTACHED** | `RemindMeUiRewriteTest` & `MainScreenTest` compiled cleanly, awaiting device/emulator execution |
+
+- [x] Compose Multi-Device / Theme / FontScale Previews: `ui/previews/RemindMePreviews.kt` (phone compact Light/Dark/AMOLED, foldable/tablet Expanded, 2.0f fontScale, Appearance & Dashboard panes)
+- [x] JVM Unit Tests: `DesignSystemAndThemeTest` + `ComputedFieldsAndOccurrenceTest` + `OccurrenceSchedulerTest`
+- [x] Instrumented Test Suite Compiles: `MainScreenTest` + `RemindMeUiRewriteTest` (zero deprecation warnings using `junit4.v2.createAndroidComposeRule`)
+- [ ] Physical/Emulator Verification (requires attached Android device or AVD): Window sizes live resize, interactive TalkBack sweep, live dark/AMOLED toggle, live navigation
+- [ ] Final Phase 10–11 Gradle Checks (`lintDebug`, `assembleDebug`, `testDebugUnitTest`, `compileDebugAndroidTestKotlin`) after legacy cleanup

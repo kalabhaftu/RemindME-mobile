@@ -25,7 +25,7 @@ import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.runtime.Composable
@@ -89,7 +89,7 @@ fun MainScreen(
     var overflowExpanded by rememberSaveable { mutableStateOf(false) }
 
     val selectedTab = MainTab.entries.getOrElse(selectedTabIndex) { MainTab.DASHBOARD }
-    val adaptiveInfo = currentWindowAdaptiveInfoV2()
+    val adaptiveInfo = currentWindowAdaptiveInfo(supportLargeAndXLargeWidth = true)
     val layoutType = NavigationSuiteScaffoldDefaults.navigationSuiteType(adaptiveInfo)
     val adaptive = RemindMeThemeTokens.motion
     val isOffline = LocalIsOffline.current
