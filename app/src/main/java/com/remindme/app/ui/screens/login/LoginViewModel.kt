@@ -7,10 +7,12 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.remindme.app.BuildConfig
 import com.remindme.app.R
 import com.remindme.app.data.remote.AuthDeepLinkHandler
@@ -212,10 +214,24 @@ class LoginViewModel : ViewModel() {
                     credentialManager.getCredential(context, request)
                 } catch (_: GetCredentialCancellationException) {
                     return@launch
+                } catch (e: NoCredentialException) {
+                    // The credential bottom sheet may have no eligible credentials even when
+                    // Google accounts exist on the device. Try Credential Manager's explicit
+                    // native Google button flow before leaving the native sign-in experience.
+                    Log.w("LoginViewModel", "No Google credential in the account chooser; trying native Google flow", e)
+                    val nativeGoogleOption = GetSignInWithGoogleOption.Builder(serverClientId).build()
+                    val nativeGoogleRequest = GetCredentialRequest.Builder()
+                        .addCredentialOption(nativeGoogleOption)
+                        .build()
+                    try {
+                        credentialManager.getCredential(context, nativeGoogleRequest)
+                    } catch (_: GetCredentialCancellationException) {
+                        return@launch
+                    } catch (nativeError: GetCredentialException) {
+                        startGoogleOAuthFallback(context, nativeError)
+                        return@launch
+                    }
                 } catch (e: GetCredentialException) {
-                    // Credential Manager can have no usable credential even when the device
-                    // has Google accounts. Keep the previous Supabase browser OAuth path as a
-                    // fallback so Google sign-in remains available on those devices.
                     startGoogleOAuthFallback(context, e)
                     return@launch
                 }
