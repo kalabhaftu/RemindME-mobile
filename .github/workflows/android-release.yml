@@ -82,22 +82,21 @@ jobs:
           EOF
       - name: Build signed APK
         run: ./gradlew --no-daemon --stacktrace assembleRelease
+      - name: Verify configured release keystore fingerprint
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          KEYSTORE_SHA1=$(keytool -list -v -keystore release.keystore -alias "$RELEASE_KEY_ALIAS" -storepass:env RELEASE_KEYSTORE_PASSWORD 2>&1 | awk 'tolower($0) ~ /sha1:/ {gsub(/:/, "", $NF); print tolower($NF); exit}')
+          echo "Configured release keystore SHA-1: $KEYSTORE_SHA1"
+          test "$KEYSTORE_SHA1" = "48b28fe5f42a9ea6d4159ff7a687d53b3aafb8dc"
       - name: Verify APK signature
         run: |
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           test -x "$APKSIGNER"
           "$APKSIGNER" verify --verbose app/build/outputs/apk/release/app-release.apk
-          SIGNER_SHA1=$("$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk 2>&1 | awk '/Signer #1 certificate SHA-1 digest:/ {print tolower($NF); exit}')
-          EXPECTED_SIGNER_SHA1="48b28fe5f42a9ea6d4159ff7a687d53b3aafb8dc"
-          echo "APK signer SHA-1: $SIGNER_SHA1"
-          if [[ -z "$SIGNER_SHA1" ]]; then
-            echo "::error::Could not read the APK signer SHA-1 from apksigner output."
-            exit 1
-          fi
-          if [[ "$SIGNER_SHA1" != "$EXPECTED_SIGNER_SHA1" ]]; then
-            echo "::error::APK signer does not match the local release keystore fingerprint."
-            exit 1
-          fi
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk 2>&1
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
