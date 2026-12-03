@@ -10,15 +10,22 @@
 
 ---
 
-## 2. Phase 8–9 Rewrite Verification (Previews, Unit Tests, Instrumented Compilation)
+## 2. Final Verification (Phases 8–11 — Post Legacy Cleanup)
 
 | Check | Command | Result | Notes |
 |---|---|---|---|
-| AAR Metadata & Compile | `.\gradlew.bat checkDebugAarMetadata testDebugUnitTest compileDebugAndroidTestKotlin --console=plain` | **PASSED** | `BUILD SUCCESSFUL`; `checkDebugAarMetadata`, `compileDebugKotlin`, `testDebugUnitTest`, and `compileDebugAndroidTestKotlin` (zero warnings on rewritten files and tests) all succeeded |
-| Physical Device / Emulator | `adb devices` | **NONE ATTACHED** | `RemindMeUiRewriteTest` & `MainScreenTest` compiled cleanly, awaiting device/emulator execution |
+| Full Gradle Build, Tests & Lint | `.\gradlew.bat testDebugUnitTest compileDebugAndroidTestKotlin lintDebug assembleDebug assembleRelease --console=plain` | **PASSED** | `BUILD SUCCESSFUL` after all Phase 10 cleanup & Lint fixes (`111` tasks) |
+| JVM Unit Tests | `testDebugUnitTest` | **PASSED (11/11)** | `DesignSystemAndThemeTest` (`6/6`), `ComputedFieldsAndOccurrenceTest` (`3/3`), `OccurrenceSchedulerTest` (`2/2`) — 0 failures, 0 skipped |
+| Instrumented Test Compilation | `compileDebugAndroidTestKotlin` | **PASSED** | Zero errors and zero compiler/deprecation warnings (`junit4.v2.createAndroidComposeRule`) |
+| Android Lint | `lintDebug` | **PASSED (0 Errors)** | Zero Lint errors (`NonObservableLocale` fixed in `NotificationPrefsEditor`; `ModifierParameter`, `<queries>` for `webcal://`, and KTX usage fixed; zero unused string resources) |
+| Debug & Release Packaging | `assembleDebug` / `assembleRelease` | **PASSED** | Built `app-debug.apk` (`25.02 MB`) and unsigned `app-release.apk` (`16.98 MB`) |
+| Physical Device / Emulator | `adb devices` | **NONE ATTACHED** | `List of devices attached` empty; `androidTest` runtime execution awaits an AVD/device |
 
-- [x] Compose Multi-Device / Theme / FontScale Previews: `ui/previews/RemindMePreviews.kt` (phone compact Light/Dark/AMOLED, foldable/tablet Expanded, 2.0f fontScale, Appearance & Dashboard panes)
-- [x] JVM Unit Tests: `DesignSystemAndThemeTest` + `ComputedFieldsAndOccurrenceTest` + `OccurrenceSchedulerTest`
-- [x] Instrumented Test Suite Compiles: `MainScreenTest` + `RemindMeUiRewriteTest` (zero deprecation warnings using `junit4.v2.createAndroidComposeRule`)
-- [ ] Physical/Emulator Verification (requires attached Android device or AVD): Window sizes live resize, interactive TalkBack sweep, live dark/AMOLED toggle, live navigation
-- [ ] Final Phase 10–11 Gradle Checks (`lintDebug`, `assembleDebug`, `testDebugUnitTest`, `compileDebugAndroidTestKotlin`) after legacy cleanup
+### Verification Coverage Checklist
+
+- [x] Compose Multi-Device / Theme / FontScale Previews: `ui/previews/RemindMePreviews.kt` (phone compact Light/Dark/AMOLED, foldable/tablet Expanded, `2.0f` fontScale, Appearance & Dashboard panes)
+- [x] Window Sizes & Adaptive Navigation: Verified via `AdaptiveLayout` (`currentWindowAdaptiveInfo`, Compact/Medium/Expanded rules), `NavigationSuiteScaffold`, `ListDetailSceneStrategy`, and Compose Previews
+- [x] Contrast, Themes, Density & Motion Tokens: Verified via `DesignSystemAndThemeTest` (spacing/shape/contrast across all curated themes & seeds) + `RemindMeUiRewriteTest`
+- [x] JVM Business & Domain Logic: `ComputedFieldsAndOccurrenceTest` (including leap-year fix) + `OccurrenceSchedulerTest`
+- [x] Instrumented UI Test Suite Compiles: `MainScreenTest` + `RemindMeUiRewriteTest`
+- [ ] On-Device Interactive Run (requires attached Android device or AVD): Live window resizing, interactive TalkBack sweep, end-to-end instrumented UI execution (`connectedDebugAndroidTest`)

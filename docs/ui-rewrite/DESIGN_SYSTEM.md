@@ -5,8 +5,8 @@
 ```text
 com.remindme.app.ui/
   designsystem/
-    theme/        # RemindMeTheme, ColorSchemes (Light, Dark, AMOLED, Dynamic, Curated, Custom Accent), Type, Shapes
-    tokens/       # SpacingTokens, SizeTokens, ElevationTokens, IconographyTokens
+    theme/        # RemindMeTheme, ColorSchemes (Light, Dark, AMOLED, Dynamic, Curated, Custom Accent), Type
+    tokens/       # SpacingTokens, SizeTokens, ShapeTokens, AppIcons (Lucide vector mappings)
     motion/       # MotionTokens, ReducedMotion / AnimationLevel, M3 Expressive MotionScheme helpers
     components/   # Expressive buttons, cards, inputs, dialogs, sheets, pull-to-refresh, loaders, status banners
   adaptive/       # WindowAdaptiveInfo helpers, pane/grid column rules, content max widths, foldable awareness
