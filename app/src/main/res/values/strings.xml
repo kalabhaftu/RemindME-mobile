@@ -83,7 +83,6 @@
     <string name="magic_link_try_again">Try again</string>
 
     <!-- Quick Add & Dashboard -->
-    <string name="quick_add_title">Quick Add</string>
     <string name="quick_add_person">Person</string>
     <string name="quick_add_subscription">Subscription</string>
     <string name="quick_add_task">Task</string>
@@ -263,7 +262,6 @@
     <string name="notif_lead_evening_desc">Evening of: Fires at 6:00 PM in your timezone.</string>
     <string name="notif_lead_custom_desc_date">Custom: Exact time (%1$s) on %2$s.</string>
     <string name="notif_lead_custom_desc">Custom: Choose an exact delivery time (e.g. 3:00 PM).</string>
-    <string name="notif_offset_on_day">On the day</string>
     <string name="notif_offset_1_day">1 day before</string>
     <string name="notif_offset_3_days">3 days before</string>
     <string name="notif_offset_7_days">1 week before</string>
@@ -476,4 +474,62 @@
     <!-- Crash Recovery -->
     <string name="crash_dialog_title">App Crashed Previously</string>
     <string name="crash_copied_toast">Copied to clipboard</string>
+
+    <!-- Localized Categories, Cycles, Recurrences & Metadata -->
+    <string name="category_person">Person</string>
+    <string name="field_cycle_quarterly">Quarterly</string>
+    <string name="field_recurrence_daily">Daily</string>
+    <string name="field_recurrence_weekly">Weekly</string>
+    <string name="field_recurrence_monthly">Monthly</string>
+    <string name="field_recurrence_yearly">Yearly</string>
+    <string name="sub_default_currency">USD</string>
+    <string name="sub_currency_amount_format">%1$s %2$s</string>
+    <string name="sub_amount_cycle_format">%1$s %2$s · %3$s</string>
+    <string name="preview_lead_with_time">%1$s (%2$s)</string>
+    <string name="edit_reminder_unavailable">Reminder is no longer available.</string>
+    <string name="avatar_fallback_initial">\?</string>
+    <string name="brand_initial">R</string>
+
+    <!-- Calendar & Notifications Accessibility Labels -->
+    <string name="calendar_day_cd_overdue">%1$s, %2$d reminders, %3$d overdue</string>
+    <string name="calendar_missed_label">Overdue</string>
+    <string name="calendar_completed_label">Completed</string>
+    <string name="calendar_agenda_item_cd">%1$s, %2$s</string>
+    <string name="notifications_unread_badge">Unread</string>
+    <string name="notif_time_default_custom">9:00 AM</string>
+    <string name="notif_time_picker_default">3:00 PM</string>
+
+    <!-- Appearance Seeds & Summary -->
+    <string name="appearance_custom_hue_cd">Custom accent hue slider, %1$d degrees</string>
+    <string name="settings_appearance_summary_format">%1$s · %2$s</string>
+    <string name="appearance_seed_cobalt">Cobalt</string>
+    <string name="appearance_seed_indigo">Indigo</string>
+    <string name="appearance_seed_iris">Iris</string>
+    <string name="appearance_seed_plum">Plum</string>
+    <string name="appearance_seed_rose">Rose</string>
+    <string name="appearance_seed_terracotta">Terracotta</string>
+    <string name="appearance_seed_amber">Amber</string>
+    <string name="appearance_seed_emerald">Emerald</string>
+    <string name="appearance_seed_teal">Teal</string>
+    <string name="appearance_seed_cyan">Cyan</string>
+
+    <!-- Delivery Statuses -->
+    <string name="delivery_status_sent">Sent</string>
+    <string name="delivery_status_failed">Failed</string>
+    <string name="delivery_status_pending">Pending</string>
+
+    <!-- Zodiac Signs -->
+    <string name="zodiac_aries">Aries</string>
+    <string name="zodiac_taurus">Taurus</string>
+    <string name="zodiac_gemini">Gemini</string>
+    <string name="zodiac_cancer">Cancer</string>
+    <string name="zodiac_leo">Leo</string>
+    <string name="zodiac_virgo">Virgo</string>
+    <string name="zodiac_libra">Libra</string>
+    <string name="zodiac_scorpio">Scorpio</string>
+    <string name="zodiac_sagittarius">Sagittarius</string>
+    <string name="zodiac_capricorn">Capricorn</string>
+    <string name="zodiac_aquarius">Aquarius</string>
+    <string name="zodiac_pisces">Pisces</string>
+    <string name="zodiac_unknown">Unknown</string>
 </resources>

@@ -1,6 +1,9 @@
 package com.remindme.app.ui.designsystem.motion
 
 import android.content.Context
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -19,8 +22,12 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -49,6 +56,7 @@ data class RemindMeMotion(
 
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     fun toMaterialMotionScheme(): MotionScheme = when {
+        isOff -> InstantMotionScheme
         isExpressive -> MotionScheme.expressive()
         else -> MotionScheme.standard()
     }
@@ -130,10 +138,21 @@ data class RemindMeMotion(
     }
 
     companion object {
+        const val SKELETON_PULSE_DURATION_MS = 850
         private const val EFFECTS_DURATION_MS = 220
         private const val FAST_EFFECTS_DURATION_MS = 140
         private const val REDUCED_DURATION_MS = 150
         private const val FAST_REDUCED_DURATION_MS = 90
+
+        @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+        private object InstantMotionScheme : MotionScheme {
+            override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = snap()
+            override fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> = snap()
+            override fun <T> slowSpatialSpec(): FiniteAnimationSpec<T> = snap()
+            override fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> = snap()
+            override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> = snap()
+            override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> = snap()
+        }
 
         fun resolve(
             preference: MotionPreference,
@@ -172,9 +191,27 @@ fun rememberRemindMeMotion(
     disableNonEssential: Boolean
 ): RemindMeMotion {
     val context = LocalContext.current
-    val systemScale = remember(context, preference) {
-        readSystemAnimatorDurationScale(context)
+    var systemScale by remember(context) {
+        mutableFloatStateOf(readSystemAnimatorDurationScale(context))
     }
+
+    DisposableEffect(context) {
+        val resolver = context.contentResolver
+        val uri = Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE)
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                systemScale = readSystemAnimatorDurationScale(context)
+            }
+        }
+        runCatching {
+            resolver.registerContentObserver(uri, false, observer)
+        }
+        systemScale = readSystemAnimatorDurationScale(context)
+        onDispose {
+            runCatching { resolver.unregisterContentObserver(observer) }
+        }
+    }
+
     return remember(preference, disableNonEssential, systemScale) {
         RemindMeMotion.resolve(
             preference = preference,

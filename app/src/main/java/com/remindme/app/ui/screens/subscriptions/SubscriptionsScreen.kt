@@ -46,6 +46,7 @@ import com.remindme.app.ui.designsystem.components.RemindMeSwipeToDeleteItem
 import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
 import com.remindme.app.ui.designsystem.tokens.SizeTokens
 import com.remindme.app.ui.designsystem.tokens.SpacingTokens
+import com.remindme.app.ui.designsystem.tokens.localizedCycleLabel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -69,6 +70,7 @@ fun SubscriptionsScreen(
             actionLabel = retryLabel,
             withDismissAction = true
         )
+        viewModel.clearError()
         if (res == SnackbarResult.ActionPerformed) {
             viewModel.fetchSubscriptions()
         }
@@ -144,8 +146,8 @@ private fun SubscriptionRowCard(
     val renewalStr = sub?.renewalDate
     val logo = sub?.logoUrl
     val amount = sub?.billingAmount?.toString()
-    val currency = sub?.billingCurrency ?: "USD"
-    val cycle = sub?.cycle ?: "monthly"
+    val currency = sub?.billingCurrency ?: stringResource(R.string.sub_default_currency)
+    val cycleLabel = localizedCycleLabel(sub?.cycle)
     val spacing = RemindMeThemeTokens.spacing
     val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM d") }
 
@@ -168,19 +170,15 @@ private fun SubscriptionRowCard(
         }
     }
     val renewsText = renewalDateLabel?.let { stringResource(R.string.subscriptions_renews_prefix, it) }
-
-    val subtitle = buildString {
-        if (renewsText != null) {
-            append(renewsText)
-            append(" · ")
-        }
-        append(cycle.replaceFirstChar { it.uppercaseChar() })
-        if (amount != null) {
-            append(" · ")
-            append(currency)
-            append(" ")
-            append(amount)
-        }
+    val baseCycleAmount = if (amount != null) {
+        stringResource(R.string.sub_amount_cycle_format, currency, amount, cycleLabel)
+    } else {
+        cycleLabel
+    }
+    val subtitle = if (renewsText != null) {
+        stringResource(R.string.settings_appearance_summary_format, renewsText, baseCycleAmount)
+    } else {
+        baseCycleAmount
     }
 
     RemindMeInteractiveCard(

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -50,10 +51,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -61,6 +62,8 @@ import com.remindme.app.BuildConfig
 import com.remindme.app.R
 import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
 import com.remindme.app.ui.designsystem.tokens.AppIcons
+import com.remindme.app.ui.designsystem.tokens.localizedChannelLabel
+import com.remindme.app.ui.designsystem.tokens.localizedDeliveryStatusLabel
 import com.remindme.app.ui.designsystem.components.PickerBottomSheet
 import com.remindme.app.ui.designsystem.components.RemindMeBadgePill
 import com.remindme.app.ui.designsystem.components.RemindMeCard
@@ -135,7 +138,9 @@ fun SettingsScreen(
                 .padding(innerPadding)
         ) {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .imePadding(),
                 contentPadding = PaddingValues(
                     horizontal = spacing.screenHorizontal,
                     vertical = SpacingTokens.lg
@@ -178,7 +183,7 @@ fun SettingsScreen(
                     AboutSupportSection()
                 }
                 item(key = "danger_zone") {
-                    DangerZoneSection(viewModel = viewModel, onNavigateHome = onNavigateHome)
+                    DangerZoneSection(viewModel = viewModel, onNavigateToLogin = onNavigateToLogin)
                 }
             }
         }
@@ -244,7 +249,11 @@ private fun AppearanceEntrySection(onNavigateToThemeSelector: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "$modeLabel · $paletteLabel",
+                    text = stringResource(
+                        R.string.settings_appearance_summary_format,
+                        modeLabel,
+                        paletteLabel
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -380,33 +389,65 @@ private fun TelegramSection(
                         onValueChange = { chatId = it },
                         placeholder = stringResource(R.string.settings_telegram_chat_placeholder)
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
-                    ) {
-                        RemindMeTonalButton(
-                            onClick = { viewModel.detectChatId() },
-                            modifier = Modifier.weight(1f)
+                    if (LocalDensity.current.fontScale >= 1.5f) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
                         ) {
-                            RemindMeIcon(
-                                iconRes = AppIcons.WifiTethering,
-                                contentDescription = null,
-                                size = SizeTokens.iconSm
-                            )
-                            Spacer(modifier = Modifier.width(SpacingTokens.xs))
-                            Text(text = stringResource(R.string.settings_telegram_detect))
+                            RemindMeTonalButton(
+                                onClick = { viewModel.detectChatId() },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                RemindMeIcon(
+                                    iconRes = AppIcons.WifiTethering,
+                                    contentDescription = null,
+                                    size = SizeTokens.iconSm
+                                )
+                                Spacer(modifier = Modifier.width(SpacingTokens.xs))
+                                Text(text = stringResource(R.string.settings_telegram_detect))
+                            }
+                            RemindMePrimaryButton(
+                                onClick = { viewModel.saveChatId(chatId) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                RemindMeIcon(
+                                    iconRes = AppIcons.Save,
+                                    contentDescription = null,
+                                    size = SizeTokens.iconSm
+                                )
+                                Spacer(modifier = Modifier.width(SpacingTokens.xs))
+                                Text(text = stringResource(R.string.action_save))
+                            }
                         }
-                        RemindMePrimaryButton(
-                            onClick = { viewModel.saveChatId(chatId) },
-                            modifier = Modifier.weight(1f)
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
                         ) {
-                            RemindMeIcon(
-                                iconRes = AppIcons.Save,
-                                contentDescription = null,
-                                size = SizeTokens.iconSm
-                            )
-                            Spacer(modifier = Modifier.width(SpacingTokens.xs))
-                            Text(text = stringResource(R.string.action_save))
+                            RemindMeTonalButton(
+                                onClick = { viewModel.detectChatId() },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                RemindMeIcon(
+                                    iconRes = AppIcons.WifiTethering,
+                                    contentDescription = null,
+                                    size = SizeTokens.iconSm
+                                )
+                                Spacer(modifier = Modifier.width(SpacingTokens.xs))
+                                Text(text = stringResource(R.string.settings_telegram_detect))
+                            }
+                            RemindMePrimaryButton(
+                                onClick = { viewModel.saveChatId(chatId) },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                RemindMeIcon(
+                                    iconRes = AppIcons.Save,
+                                    contentDescription = null,
+                                    size = SizeTokens.iconSm
+                                )
+                                Spacer(modifier = Modifier.width(SpacingTokens.xs))
+                                Text(text = stringResource(R.string.action_save))
+                            }
                         }
                     }
                 }
@@ -565,13 +606,14 @@ private fun NotificationDefaultsSection(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = stringResource(R.string.settings_nudge_title),
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
                 )
                 RemindMeBadgePill(
                     text = stringResource(R.string.settings_nudge_saved, uiState.nudgeDelayHours),
@@ -712,8 +754,8 @@ private fun DeliveryLogSection(uiState: SettingsUiState) {
                             Text(
                                 text = stringResource(
                                     R.string.settings_delivery_entry,
-                                    log.channel.orEmpty(),
-                                    log.status.orEmpty()
+                                    localizedChannelLabel(log.channel.orEmpty()),
+                                    localizedDeliveryStatusLabel(log.status)
                                 ),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
@@ -893,7 +935,7 @@ private fun CalendarSubscriptionSection(
             title = { Text(text = stringResource(R.string.settings_calendar_manual_title)) },
             text = { Text(text = stringResource(R.string.settings_calendar_manual_body)) },
             confirmButton = {
-                TextButton(onClick = { showManualGuide = false }) {
+                RemindMeTextButton(onClick = { showManualGuide = false }) {
                     Text(text = stringResource(R.string.settings_got_it))
                 }
             }
@@ -1074,62 +1116,102 @@ private fun AboutSupportSection() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
-            ) {
-                RemindMeTonalButton(
-                    onClick = {
-                        runCatching {
-                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, shareBody)
-                            }
-                            context.startActivity(Intent.createChooser(intent, shareTitle))
-                        }.onFailure {
-                            Toast.makeText(context, unableShareMsg, Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    RemindMeIcon(iconRes = AppIcons.Share, contentDescription = null, size = SizeTokens.iconSm)
-                    Spacer(modifier = Modifier.width(SpacingTokens.xs))
-                    Text(text = stringResource(R.string.settings_share))
+            val stackAboutButtons = LocalDensity.current.fontScale >= 1.5f
+            val shareAction: () -> Unit = {
+                runCatching {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, shareBody)
+                    }
+                    context.startActivity(Intent.createChooser(intent, shareTitle))
+                }.onFailure {
+                    Toast.makeText(context, unableShareMsg, Toast.LENGTH_SHORT).show()
                 }
-
-                RemindMeTonalButton(
-                    onClick = {
-                        runCatching {
-                            context.startActivity(Intent(Intent.ACTION_SENDTO).apply {
-                                data = "mailto:kalabhaftu1@gmail.com?subject=RemindME%20feedback".toUri()
-                            })
-                        }.onFailure {
-                            Toast.makeText(context, noEmailMsg, Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    RemindMeIcon(iconRes = AppIcons.MailOutline, contentDescription = null, size = SizeTokens.iconSm)
-                    Spacer(modifier = Modifier.width(SpacingTokens.xs))
-                    Text(text = stringResource(R.string.settings_feedback))
+            }
+            val feedbackAction: () -> Unit = {
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_SENDTO).apply {
+                        data = "mailto:kalabhaftu1@gmail.com?subject=RemindME%20feedback".toUri()
+                    })
+                }.onFailure {
+                    Toast.makeText(context, noEmailMsg, Toast.LENGTH_SHORT).show()
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
-            ) {
-                RemindMeTextButton(
-                    onClick = { openUrl("$webBase/terms") },
-                    modifier = Modifier.weight(1f)
+            if (stackAboutButtons) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
                 ) {
-                    Text(text = stringResource(R.string.settings_terms))
+                    RemindMeTonalButton(
+                        onClick = shareAction,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        RemindMeIcon(iconRes = AppIcons.Share, contentDescription = null, size = SizeTokens.iconSm)
+                        Spacer(modifier = Modifier.width(SpacingTokens.xs))
+                        Text(text = stringResource(R.string.settings_share))
+                    }
+                    RemindMeTonalButton(
+                        onClick = feedbackAction,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        RemindMeIcon(iconRes = AppIcons.MailOutline, contentDescription = null, size = SizeTokens.iconSm)
+                        Spacer(modifier = Modifier.width(SpacingTokens.xs))
+                        Text(text = stringResource(R.string.settings_feedback))
+                    }
+                    RemindMeTextButton(
+                        onClick = { openUrl("$webBase/terms") },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(text = stringResource(R.string.settings_terms))
+                    }
+                    RemindMeTextButton(
+                        onClick = { openUrl("$webBase/privacy") },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(text = stringResource(R.string.settings_privacy))
+                    }
                 }
-                RemindMeTextButton(
-                    onClick = { openUrl("$webBase/privacy") },
-                    modifier = Modifier.weight(1f)
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
                 ) {
-                    Text(text = stringResource(R.string.settings_privacy))
+                    RemindMeTonalButton(
+                        onClick = shareAction,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        RemindMeIcon(iconRes = AppIcons.Share, contentDescription = null, size = SizeTokens.iconSm)
+                        Spacer(modifier = Modifier.width(SpacingTokens.xs))
+                        Text(text = stringResource(R.string.settings_share))
+                    }
+
+                    RemindMeTonalButton(
+                        onClick = feedbackAction,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        RemindMeIcon(iconRes = AppIcons.MailOutline, contentDescription = null, size = SizeTokens.iconSm)
+                        Spacer(modifier = Modifier.width(SpacingTokens.xs))
+                        Text(text = stringResource(R.string.settings_feedback))
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
+                ) {
+                    RemindMeTextButton(
+                        onClick = { openUrl("$webBase/terms") },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(text = stringResource(R.string.settings_terms))
+                    }
+                    RemindMeTextButton(
+                        onClick = { openUrl("$webBase/privacy") },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(text = stringResource(R.string.settings_privacy))
+                    }
                 }
             }
         }
@@ -1139,14 +1221,14 @@ private fun AboutSupportSection() {
 @Composable
 private fun DangerZoneSection(
     viewModel: SettingsViewModel,
-    onNavigateHome: () -> Unit
+    onNavigateToLogin: () -> Unit
 ) {
     var showDeleteConfirmation by remember { mutableStateOf(false) }
 
     RemindMeCard(
         modifier = Modifier.fillMaxWidth(),
         containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f))
+        border = BorderStroke(SizeTokens.borderHairline, MaterialTheme.colorScheme.error.copy(alpha = 0.4f))
     ) {
         Column(
             modifier = Modifier
@@ -1197,7 +1279,7 @@ private fun DangerZoneSection(
             iconRes = AppIcons.Delete,
             onConfirm = {
                 showDeleteConfirmation = false
-                viewModel.deleteAccount(onNavigateHome)
+                viewModel.deleteAccount(onNavigateToLogin)
             },
             onDismiss = { showDeleteConfirmation = false }
         )

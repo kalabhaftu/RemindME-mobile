@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -35,6 +38,7 @@ import com.remindme.app.domain.models.OccurrenceStatus
 import com.remindme.app.domain.models.ReminderItem
 import com.remindme.app.domain.models.ReminderOccurrence
 import com.remindme.app.ui.designsystem.tokens.AppIcons
+import com.remindme.app.ui.designsystem.tokens.localizedCycleLabel
 import com.remindme.app.ui.designsystem.components.RemindMeBadgePill
 import com.remindme.app.ui.designsystem.components.RemindMeCard
 import com.remindme.app.ui.designsystem.components.RemindMeEmptyStateCompact
@@ -138,6 +142,7 @@ fun UpcomingSection(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun UpcomingOccurrenceCard(
     occurrence: ReminderOccurrence,
@@ -149,6 +154,8 @@ private fun UpcomingOccurrenceCard(
     val item = occurrence.item
     val isDone = occurrence.status == OccurrenceStatus.COMPLETED_PAST
     val extended = RemindMeThemeTokens.extendedColors
+    val spacing = RemindMeThemeTokens.spacing
+    val isLargeFont = LocalDensity.current.fontScale >= 1.4f
 
     val iconRes = categoryIconRes(item.category)
     val (badgeContainer, badgeContent) = when (item.category) {
@@ -166,97 +173,134 @@ private fun UpcomingOccurrenceCard(
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = SpacingTokens.md, vertical = SpacingTokens.md),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(spacing.cardPadding)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(SizeTokens.avatarSm)
-                    .clip(CircleShape)
-                    .background(badgeContainer),
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                RemindMeIcon(
-                    iconRes = iconRes,
-                    contentDescription = null,
-                    tint = if (isDone) MaterialTheme.colorScheme.onSurfaceVariant else badgeContent,
-                    size = SizeTokens.iconSm
-                )
-            }
-
-            Spacer(modifier = Modifier.width(SpacingTokens.md))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (isDone) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                    textDecoration = if (isDone) TextDecoration.LineThrough else null,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Spacer(modifier = Modifier.height(SpacingTokens.xs))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(SpacingTokens.xs)
+                Box(
+                    modifier = Modifier
+                        .size(SizeTokens.avatarSm)
+                        .clip(CircleShape)
+                        .background(badgeContainer),
+                    contentAlignment = Alignment.Center
                 ) {
-                    val relativeLabel = localizedRelativeDate(occurrence.date)
-                    val isMissed = occurrence.status == OccurrenceStatus.MISSED_PAST
-                    val isToday = occurrence.date == LocalDate.now()
-                    RemindMeBadgePill(
-                        text = relativeLabel,
-                        containerColor = when {
-                            isMissed -> extended.warningContainer
-                            isToday -> MaterialTheme.colorScheme.primaryContainer
-                            else -> MaterialTheme.colorScheme.surfaceContainerHighest
-                        },
-                        contentColor = when {
-                            isMissed -> extended.onWarningContainer
-                            isToday -> MaterialTheme.colorScheme.onPrimaryContainer
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
-                        }
+                    RemindMeIcon(
+                        iconRes = iconRes,
+                        contentDescription = null,
+                        tint = if (isDone) MaterialTheme.colorScheme.onSurfaceVariant else badgeContent,
+                        size = SizeTokens.iconSm
                     )
+                }
 
+                Spacer(modifier = Modifier.width(SpacingTokens.md))
+
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = localizedOccurrenceSubtitle(occurrence),
-                        style = MaterialTheme.typography.bodySmall.tabularNumbers(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        text = item.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (isDone) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        textDecoration = if (isDone) TextDecoration.LineThrough else null,
+                        maxLines = if (isLargeFont) 2 else 1,
                         overflow = TextOverflow.Ellipsis
                     )
+
+                    Spacer(modifier = Modifier.height(SpacingTokens.xs))
+
+                    FlowRow(
+                        verticalArrangement = Arrangement.spacedBy(SpacingTokens.xs),
+                        horizontalArrangement = Arrangement.spacedBy(SpacingTokens.xs),
+                        itemVerticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val relativeLabel = localizedRelativeDate(occurrence.date)
+                        val isMissed = occurrence.status == OccurrenceStatus.MISSED_PAST
+                        val isToday = occurrence.date == LocalDate.now()
+                        RemindMeBadgePill(
+                            text = relativeLabel,
+                            containerColor = when {
+                                isMissed -> extended.warningContainer
+                                isToday -> MaterialTheme.colorScheme.primaryContainer
+                                else -> MaterialTheme.colorScheme.surfaceContainerHighest
+                            },
+                            contentColor = when {
+                                isMissed -> extended.onWarningContainer
+                                isToday -> MaterialTheme.colorScheme.onPrimaryContainer
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
+
+                        Text(
+                            text = localizedOccurrenceSubtitle(occurrence),
+                            style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = if (isLargeFont) 2 else 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                if (!isLargeFont) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (item.category == CategoryType.TASK && !isDone) {
+                            RemindMeIconButton(
+                                onClick = onSnooze,
+                                iconRes = AppIcons.Snooze,
+                                contentDescription = stringResource(R.string.action_snooze),
+                                tint = extended.warning
+                            )
+                            RemindMeIconButton(
+                                onClick = onMarkDone,
+                                iconRes = AppIcons.CheckCircle,
+                                contentDescription = stringResource(R.string.action_mark_done),
+                                tint = extended.success
+                            )
+                        }
+                        if (item.category != CategoryType.CUSTOM_HOLIDAY) {
+                            RemindMeIconButton(
+                                onClick = onEdit,
+                                iconRes = AppIcons.Edit,
+                                contentDescription = stringResource(R.string.action_edit)
+                            )
+                        }
+                    }
                 }
             }
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (item.category == CategoryType.TASK && !isDone) {
-                    RemindMeIconButton(
-                        onClick = onSnooze,
-                        iconRes = AppIcons.Snooze,
-                        contentDescription = stringResource(R.string.action_snooze),
-                        tint = extended.warning
-                    )
-                    RemindMeIconButton(
-                        onClick = onMarkDone,
-                        iconRes = AppIcons.CheckCircle,
-                        contentDescription = stringResource(R.string.action_mark_done),
-                        tint = extended.success
-                    )
-                }
-                if (item.category != CategoryType.CUSTOM_HOLIDAY) {
-                    RemindMeIconButton(
-                        onClick = onEdit,
-                        iconRes = AppIcons.Edit,
-                        contentDescription = stringResource(R.string.action_edit)
-                    )
+            if (isLargeFont && ((item.category == CategoryType.TASK && !isDone) || item.category != CategoryType.CUSTOM_HOLIDAY)) {
+                Spacer(modifier = Modifier.height(SpacingTokens.xs))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (item.category == CategoryType.TASK && !isDone) {
+                        RemindMeIconButton(
+                            onClick = onSnooze,
+                            iconRes = AppIcons.Snooze,
+                            contentDescription = stringResource(R.string.action_snooze),
+                            tint = extended.warning
+                        )
+                        RemindMeIconButton(
+                            onClick = onMarkDone,
+                            iconRes = AppIcons.CheckCircle,
+                            contentDescription = stringResource(R.string.action_mark_done),
+                            tint = extended.success
+                        )
+                    }
+                    if (item.category != CategoryType.CUSTOM_HOLIDAY) {
+                        RemindMeIconButton(
+                            onClick = onEdit,
+                            iconRes = AppIcons.Edit,
+                            contentDescription = stringResource(R.string.action_edit)
+                        )
+                    }
                 }
             }
         }
@@ -304,8 +348,8 @@ internal fun localizedOccurrenceSubtitle(occurrence: ReminderOccurrence): String
         }
         CategoryType.SUBSCRIPTION -> {
             val amount = item.subscription?.billingAmount
-            val curr = item.subscription?.billingCurrency ?: "USD"
-            val cycle = item.subscription?.cycle ?: "monthly"
+            val curr = item.subscription?.billingCurrency ?: stringResource(R.string.sub_default_currency)
+            val cycle = localizedCycleLabel(item.subscription?.cycle)
             if (amount != null) {
                 stringResource(R.string.sub_renewal_with_amount, curr, amount.toString(), cycle)
             } else {

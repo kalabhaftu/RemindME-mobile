@@ -158,4 +158,8 @@ class PeopleViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
     }
+
+    fun clearError() {
+        _uiState.update { it.copy(error = null) }
+    }
 }

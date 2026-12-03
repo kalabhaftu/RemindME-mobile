@@ -27,6 +27,13 @@ object SizeTokens {
     val dragHandleWidth: Dp = 36.dp
     val dragHandleHeight: Dp = 4.dp
     val sheetMaxListHeight: Dp = 420.dp
+    val maxCrashDialogHeight: Dp = 280.dp
+
+    val borderHairline: Dp = 1.dp
+    val borderSelected: Dp = 1.5.dp
+    val borderFocus: Dp = 2.dp
+    val swatchDefault: Dp = 32.dp
+    val swatchSelected: Dp = 36.dp
 
     val maxFormWidth: Dp = 600.dp
     val maxListWidth: Dp = 840.dp

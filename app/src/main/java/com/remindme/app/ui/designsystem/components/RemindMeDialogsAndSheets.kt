@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -88,7 +90,7 @@ fun RemindMeConfirmDialog(
         title = { Text(text = title) },
         text = { Text(text = message) },
         confirmButton = {
-            TextButton(
+            RemindMeTextButton(
                 onClick = onConfirm,
                 colors = if (isDestructive) {
                     ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
@@ -100,7 +102,7 @@ fun RemindMeConfirmDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            RemindMeTextButton(onClick = onDismiss) {
                 Text(text = cancelText)
             }
         }
@@ -130,6 +132,7 @@ fun RemindMeModalSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
+                .imePadding()
                 .padding(horizontal = SpacingTokens.xxl)
                 .padding(bottom = SpacingTokens.xxl)
         ) {
@@ -222,6 +225,7 @@ fun <T> PickerBottomSheet(
                     else MaterialTheme.colorScheme.surfaceContainer,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = SizeTokens.minTouchTarget)
                         .semantics {
                             selected = isSelected
                         }
@@ -279,8 +283,8 @@ fun RemindMeDateTimePickerDialog(
         DatePickerDialog(
             onDismissRequest = onDismissRequest,
             confirmButton = {
-                TextButton(onClick = {
-                    val selectedMillis = datePickerState.selectedDateMillis ?: return@TextButton
+                RemindMeTextButton(onClick = {
+                    val selectedMillis = datePickerState.selectedDateMillis ?: return@RemindMeTextButton
                     if (dateOnly) {
                         val date = Instant.ofEpochMilli(selectedMillis).atZone(ZoneOffset.UTC).toLocalDate()
                         onDateTimeSelected(date.atTime(12, 0))
@@ -295,7 +299,7 @@ fun RemindMeDateTimePickerDialog(
                 }
             },
             dismissButton = {
-                TextButton(onClick = onDismissRequest) {
+                RemindMeTextButton(onClick = onDismissRequest) {
                     Text(text = stringResource(R.string.action_cancel))
                 }
             }
@@ -317,8 +321,8 @@ fun RemindMeDateTimePickerDialog(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    val selectedMillis = datePickerState.selectedDateMillis ?: return@TextButton
+                RemindMeTextButton(onClick = {
+                    val selectedMillis = datePickerState.selectedDateMillis ?: return@RemindMeTextButton
                     val date = Instant.ofEpochMilli(selectedMillis).atZone(ZoneOffset.UTC).toLocalDate()
                     onDateTimeSelected(date.atTime(timePickerState.hour, timePickerState.minute))
                 }) {
@@ -326,7 +330,7 @@ fun RemindMeDateTimePickerDialog(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showTimePicker = false }) {
+                RemindMeTextButton(onClick = { showTimePicker = false }) {
                     Text(text = stringResource(R.string.action_back))
                 }
             }

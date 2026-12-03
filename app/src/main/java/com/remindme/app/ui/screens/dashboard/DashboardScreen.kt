@@ -26,8 +26,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -72,6 +74,7 @@ fun DashboardScreen(
             actionLabel = retryLabel,
             withDismissAction = true
         )
+        viewModel.clearError()
         if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) {
             viewModel.fetchReminders()
         }
@@ -101,11 +104,12 @@ fun DashboardScreen(
                 modifier = Modifier.fillMaxSize()
             ) {
                 if (adaptive.showTwoPaneDashboard) {
+                    val paneGap = maxOf(spacing.sectionSpacing, adaptive.hingeGapDp)
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(horizontal = spacing.screenHorizontal),
-                        horizontalArrangement = Arrangement.spacedBy(spacing.sectionSpacing)
+                        horizontalArrangement = Arrangement.spacedBy(paneGap)
                     ) {
                         LazyColumn(
                             modifier = Modifier.weight(1.08f),
@@ -246,31 +250,61 @@ private fun DashboardStatsRow(
     tasksCount: Int
 ) {
     val spacing = RemindMeThemeTokens.spacing
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
-    ) {
-        DashboardStatCard(
-            label = stringResource(R.string.dashboard_stats_people),
-            count = peopleCount,
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.weight(1f)
-        )
-        DashboardStatCard(
-            label = stringResource(R.string.dashboard_stats_subscriptions),
-            count = subsCount,
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-            modifier = Modifier.weight(1f)
-        )
-        DashboardStatCard(
-            label = stringResource(R.string.dashboard_stats_tasks),
-            count = tasksCount,
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.weight(1f)
-        )
+    val isLargeFont = LocalDensity.current.fontScale >= 1.6f
+    if (isLargeFont) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
+        ) {
+            DashboardStatCard(
+                label = stringResource(R.string.dashboard_stats_people),
+                count = peopleCount,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.fillMaxWidth()
+            )
+            DashboardStatCard(
+                label = stringResource(R.string.dashboard_stats_subscriptions),
+                count = subsCount,
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.fillMaxWidth()
+            )
+            DashboardStatCard(
+                label = stringResource(R.string.dashboard_stats_tasks),
+                count = tasksCount,
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
+        ) {
+            DashboardStatCard(
+                label = stringResource(R.string.dashboard_stats_people),
+                count = peopleCount,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.weight(1f)
+            )
+            DashboardStatCard(
+                label = stringResource(R.string.dashboard_stats_subscriptions),
+                count = subsCount,
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.weight(1f)
+            )
+            DashboardStatCard(
+                label = stringResource(R.string.dashboard_stats_tasks),
+                count = tasksCount,
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
 
@@ -282,15 +316,16 @@ private fun DashboardStatCard(
     contentColor: Color,
     modifier: Modifier = Modifier
 ) {
+    val spacing = RemindMeThemeTokens.spacing
     RemindMeCard(
-        modifier = modifier,
+        modifier = modifier.semantics(mergeDescendants = true) {},
         containerColor = containerColor,
         contentColor = contentColor
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(SpacingTokens.md)
+                .padding(spacing.cardPadding)
         ) {
             Text(
                 text = count.toString(),
@@ -303,7 +338,7 @@ private fun DashboardStatCard(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 color = contentColor.copy(alpha = 0.85f),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }

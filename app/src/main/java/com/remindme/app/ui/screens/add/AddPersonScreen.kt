@@ -108,10 +108,9 @@ fun AddPersonScreen(
     }
 
     LaunchedEffect(uiState.error) {
-        uiState.error?.let {
-            snackbarHostState.showSnackbar(it)
-            viewModel.clearError()
-        }
+        val err = uiState.error?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(err)
+        viewModel.clearError()
     }
 
     LaunchedEffect(uiState.isSuccess) {
@@ -223,7 +222,11 @@ fun AddPersonScreen(
                         onClick = { showRelationshipPicker = true }
                     )
 
-                    AnimatedVisibility(visible = uiState.relationship == "other") {
+                    AnimatedVisibility(
+                        visible = uiState.relationship == "other",
+                        enter = motion.expandContent(),
+                        exit = motion.collapseContent()
+                    ) {
                         RemindMeTextField(
                             value = uiState.customRelationship,
                             onValueChange = viewModel::updateCustomRelationship,

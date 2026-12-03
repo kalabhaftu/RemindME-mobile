@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -38,6 +39,7 @@ import com.remindme.app.domain.models.ReminderItem
 import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
 import com.remindme.app.ui.adaptive.rememberRemindMeAdaptiveLayout
 import com.remindme.app.ui.designsystem.tokens.AppIcons
+import com.remindme.app.ui.designsystem.tokens.localizedZodiacLabel
 import com.remindme.app.ui.designsystem.components.PersonAvatar
 import com.remindme.app.ui.designsystem.components.RemindMeBadgePill
 import com.remindme.app.ui.designsystem.components.RemindMeEmptyState
@@ -77,6 +79,7 @@ fun PeopleScreen(
             actionLabel = retryLabel,
             withDismissAction = true
         )
+        viewModel.clearError()
         if (res == SnackbarResult.ActionPerformed) {
             viewModel.fetchPeople()
         }
@@ -102,7 +105,9 @@ fun PeopleScreen(
             ) {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(adaptive.listGridColumns),
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .imePadding(),
                     contentPadding = PaddingValues(
                         start = spacing.screenHorizontal,
                         end = spacing.screenHorizontal,
@@ -285,7 +290,7 @@ private fun PersonCard(
                         PersonInfoChip(text = stringResource(R.string.people_age_format, age))
                     }
                     if (!zodiac.isNullOrBlank()) {
-                        PersonInfoChip(text = zodiac)
+                        PersonInfoChip(text = localizedZodiacLabel(zodiac))
                     }
                 } else {
                     PersonInfoChip(text = stringResource(R.string.people_no_birthdate))

@@ -100,11 +100,13 @@ dependencies {
   androidTestImplementation(composeBom)
 
   // Core Android dependencies
+  constraints {
+    implementation(libs.androidx.fragment)
+  }
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.core.splashscreen)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.activity.compose)
-  implementation("androidx.fragment:fragment-ktx:1.8.9")
 
   // Arch Components
   implementation(libs.androidx.lifecycle.runtime.compose)

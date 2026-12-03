@@ -229,7 +229,9 @@ private fun TemplateRowCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(SpacingTokens.xxs))
-                val freq = template.recurrence_frequency ?: stringResource(R.string.template_recurrence_none)
+                val freq = template.recurrence_frequency?.let {
+                    com.remindme.app.ui.designsystem.tokens.localizedRecurrenceLabel(it)
+                } ?: stringResource(R.string.template_recurrence_none)
                 val catLabel = localizedTemplateCategory(template.category)
                 Text(
                     text = stringResource(R.string.template_subtitle_format, catLabel, freq),

@@ -5,6 +5,8 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -31,7 +33,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.Lifecycle
@@ -44,6 +48,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.remindme.app.R
 import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
 import com.remindme.app.ui.designsystem.tokens.AppIcons
+import com.remindme.app.ui.designsystem.tokens.localizedZodiacLabel
 import com.remindme.app.ui.designsystem.components.PersonAvatar
 import com.remindme.app.ui.designsystem.components.RemindMeBadgePill
 import com.remindme.app.ui.designsystem.components.RemindMeCard
@@ -217,7 +222,11 @@ fun PersonDetailScreen(
                                         )
                                     }
                                     Spacer(modifier = Modifier.height(SpacingTokens.sm))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(SpacingTokens.xs)) {
+                                    @OptIn(ExperimentalLayoutApi::class)
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(SpacingTokens.xs),
+                                        verticalArrangement = Arrangement.spacedBy(SpacingTokens.xs)
+                                    ) {
                                         RemindMeBadgePill(text = displayRel)
                                         if (genderKey == "male" || genderKey == "female") {
                                             RemindMeBadgePill(
@@ -235,13 +244,10 @@ fun PersonDetailScreen(
                             }
                         }
 
-                        // Responsive two-column metric rows without fixed aspectRatio clipping.
+                        val isLargeFont = LocalDensity.current.fontScale >= 1.6f
                         Column(verticalArrangement = Arrangement.spacedBy(spacing.itemSpacing)) {
                             if (days != null || age != null) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
-                                ) {
+                                if (isLargeFont) {
                                     if (days != null) {
                                         PersonMetricTile(
                                             label = stringResource(R.string.person_detail_days_to_birthday),
@@ -249,7 +255,7 @@ fun PersonDetailScreen(
                                             iconRes = AppIcons.Cake,
                                             containerColor = MaterialTheme.colorScheme.primaryContainer,
                                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.fillMaxWidth()
                                         )
                                     }
                                     if (age != null) {
@@ -257,30 +263,71 @@ fun PersonDetailScreen(
                                             label = stringResource(R.string.person_detail_age),
                                             value = age.toString(),
                                             iconRes = AppIcons.CalendarToday,
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.fillMaxWidth()
                                         )
+                                    }
+                                } else {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
+                                    ) {
+                                        if (days != null) {
+                                            PersonMetricTile(
+                                                label = stringResource(R.string.person_detail_days_to_birthday),
+                                                value = days.toString(),
+                                                iconRes = AppIcons.Cake,
+                                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                        if (age != null) {
+                                            PersonMetricTile(
+                                                label = stringResource(R.string.person_detail_age),
+                                                value = age.toString(),
+                                                iconRes = AppIcons.CalendarToday,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
                                     }
                                 }
                             }
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
-                            ) {
+                            if (isLargeFont) {
                                 if (!zodiac.isNullOrBlank()) {
                                     PersonMetricTile(
                                         label = stringResource(R.string.person_detail_zodiac),
-                                        value = zodiac,
+                                        value = localizedZodiacLabel(zodiac),
                                         iconRes = AppIcons.Activity,
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.fillMaxWidth()
                                     )
                                 }
                                 PersonMetricTile(
                                     label = stringResource(R.string.person_detail_relationship),
                                     value = displayRel,
                                     iconRes = AppIcons.People,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.fillMaxWidth()
                                 )
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
+                                ) {
+                                    if (!zodiac.isNullOrBlank()) {
+                                        PersonMetricTile(
+                                            label = stringResource(R.string.person_detail_zodiac),
+                                            value = localizedZodiacLabel(zodiac),
+                                            iconRes = AppIcons.Activity,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    PersonMetricTile(
+                                        label = stringResource(R.string.person_detail_relationship),
+                                        value = displayRel,
+                                        iconRes = AppIcons.People,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
                             }
                         }
 
@@ -327,15 +374,18 @@ private fun PersonMetricTile(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     contentColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
+    val spacing = RemindMeThemeTokens.spacing
     RemindMeCard(
-        modifier = modifier.defaultMinSize(minHeight = SizeTokens.controlMinHeight()),
+        modifier = modifier
+            .defaultMinSize(minHeight = SizeTokens.controlMinHeight())
+            .semantics(mergeDescendants = true) {},
         containerColor = containerColor,
         contentColor = contentColor
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(SpacingTokens.lg),
+                .padding(spacing.cardPadding),
             verticalArrangement = Arrangement.spacedBy(SpacingTokens.xs)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -350,7 +400,7 @@ private fun PersonMetricTile(
                     text = label,
                     style = MaterialTheme.typography.labelSmall,
                     color = contentColor.copy(alpha = 0.78f),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }

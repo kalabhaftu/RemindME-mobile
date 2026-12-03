@@ -31,6 +31,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -73,6 +78,7 @@ fun HolidaysScreen(
             actionLabel = retryLabel,
             withDismissAction = true
         )
+        viewModel.clearError()
         if (res == SnackbarResult.ActionPerformed) {
             viewModel.refresh()
         }
@@ -129,7 +135,7 @@ fun HolidaysScreen(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = SpacingTokens.md, vertical = SpacingTokens.sm),
+                                            .padding(spacing.cardPadding),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         RemindMeIcon(
@@ -192,6 +198,11 @@ fun HolidaysScreen(
                         items(uiState.holidays, key = { "holiday-${it.holidayKey}" }) { holiday ->
                             val active = uiState.subscribedKeys.contains(holiday.holidayKey)
                             val toggling = uiState.togglingKey == holiday.holidayKey
+                            val stateText = if (active) {
+                                stringResource(R.string.holidays_subscribed)
+                            } else {
+                                stringResource(R.string.holidays_subscribe)
+                            }
                             val formattedDate = remember(holiday.date) {
                                 runCatching {
                                     LocalDate.parse(holiday.date).format(holidayFormatter)
@@ -208,7 +219,13 @@ fun HolidaysScreen(
                                     },
                                     contentColor = MaterialTheme.colorScheme.onSurface
                                 ),
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .semantics(mergeDescendants = true) {
+                                        role = Role.Switch
+                                        selected = active
+                                        stateDescription = stateText
+                                    }
                             ) {
                                 Row(
                                     modifier = Modifier

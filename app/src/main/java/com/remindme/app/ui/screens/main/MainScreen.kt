@@ -228,7 +228,13 @@ fun MainScreen(
                                         MaterialTheme.colorScheme.primary
                                     )
                                 ) {
+                                    val motion = RemindMeThemeTokens.motion
                                     val expandedFraction = checkedProgress > 0.5f
+                                    val iconModifier = if (motion.isOff) {
+                                        Modifier
+                                    } else {
+                                        Modifier.animateIcon(checkedProgress = { checkedProgress })
+                                    }
                                     RemindMeIcon(
                                         iconRes = if (expandedFraction) AppIcons.Close else AppIcons.Add,
                                         contentDescription = if (isOpen) {
@@ -236,9 +242,7 @@ fun MainScreen(
                                         } else {
                                             stringResource(R.string.action_open_quick_add)
                                         },
-                                        modifier = Modifier.animateIcon(
-                                            checkedProgress = { checkedProgress }
-                                        ),
+                                        modifier = iconModifier,
                                         tint = if (expandedFraction) {
                                             MaterialTheme.colorScheme.onPrimary
                                         } else {

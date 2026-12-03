@@ -88,4 +88,8 @@ class EditReminderViewModel(application: Application) : AndroidViewModel(applica
             }
         }
     }
+
+    fun clearError() {
+        _uiState.update { it.copy(error = null) }
+    }
 }

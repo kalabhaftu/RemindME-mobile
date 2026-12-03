@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,12 +39,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import androidx.core.graphics.toColorInt
 import com.remindme.app.R
 import com.remindme.app.domain.models.CategoryType
 import com.remindme.app.domain.models.OccurrenceStatus
 import com.remindme.app.domain.models.ReminderOccurrence
 import com.remindme.app.ui.designsystem.tokens.AppIcons
+import com.remindme.app.ui.designsystem.tokens.localizedCategoryLabel
+import com.remindme.app.ui.designsystem.components.RemindMeBadgePill
 import com.remindme.app.ui.designsystem.components.RemindMeCard
 import com.remindme.app.ui.designsystem.components.RemindMeEmptyStateCompact
 import com.remindme.app.ui.designsystem.components.RemindMeIcon
@@ -348,23 +351,61 @@ private fun AgendaListView(
                         fontWeight = FontWeight.SemiBold
                     )
                     occs.forEach { occ ->
+                        val statusText = when (occ.status) {
+                            OccurrenceStatus.MISSED_PAST -> stringResource(R.string.calendar_missed_label)
+                            OccurrenceStatus.COMPLETED_PAST -> stringResource(R.string.calendar_completed_label)
+                            else -> localizedCategoryLabel(occ.item.category)
+                        }
+                        val agendaCd = stringResource(R.string.calendar_agenda_item_cd, occ.item.name, statusText)
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
+                            horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = agendaCd
+                                }
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(SizeTokens.statusDotSize)
-                                    .clip(CircleShape)
-                                    .background(indicatorColorFor(occ))
-                            )
-                            Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                            when (occ.status) {
+                                OccurrenceStatus.COMPLETED_PAST -> RemindMeIcon(
+                                    iconRes = AppIcons.CheckCircle,
+                                    contentDescription = null,
+                                    tint = RemindMeThemeTokens.extendedColors.success,
+                                    size = SizeTokens.iconXs
+                                )
+                                OccurrenceStatus.MISSED_PAST -> RemindMeIcon(
+                                    iconRes = AppIcons.Warning,
+                                    contentDescription = null,
+                                    tint = RemindMeThemeTokens.extendedColors.warning,
+                                    size = SizeTokens.iconXs
+                                )
+                                else -> Box(
+                                    modifier = Modifier
+                                        .size(SizeTokens.statusDotSize)
+                                        .clip(CircleShape)
+                                        .background(indicatorColorFor(occ))
+                                )
+                            }
                             Text(
                                 text = occ.item.name,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            RemindMeBadgePill(
+                                text = statusText,
+                                containerColor = when (occ.status) {
+                                    OccurrenceStatus.MISSED_PAST -> RemindMeThemeTokens.extendedColors.warningContainer
+                                    OccurrenceStatus.COMPLETED_PAST -> RemindMeThemeTokens.extendedColors.successContainer
+                                    else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                                },
+                                contentColor = when (occ.status) {
+                                    OccurrenceStatus.MISSED_PAST -> RemindMeThemeTokens.extendedColors.onWarningContainer
+                                    OccurrenceStatus.COMPLETED_PAST -> RemindMeThemeTokens.extendedColors.onSuccessContainer
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                }
                             )
                         }
                     }
@@ -387,10 +428,22 @@ private fun DayCell(
     val isToday = day == LocalDate.now()
     val weekdayFormatter = remember { DateTimeFormatter.ofPattern("EEE") }
     val fullDateFormatter = remember { DateTimeFormatter.ofPattern("MMMM d") }
-    val cdText = if (occurrences.isNotEmpty()) {
-        stringResource(R.string.calendar_day_cd, day.format(fullDateFormatter), occurrences.size)
-    } else {
-        stringResource(R.string.calendar_day_cd_none, day.format(fullDateFormatter))
+    val missedCount = remember(occurrences) {
+        occurrences.count { it.status == OccurrenceStatus.MISSED_PAST }
+    }
+    val cdText = when {
+        missedCount > 0 -> stringResource(
+            R.string.calendar_day_cd_overdue,
+            day.format(fullDateFormatter),
+            occurrences.size,
+            missedCount
+        )
+        occurrences.isNotEmpty() -> stringResource(
+            R.string.calendar_day_cd,
+            day.format(fullDateFormatter),
+            occurrences.size
+        )
+        else -> stringResource(R.string.calendar_day_cd_none, day.format(fullDateFormatter))
     }
 
     val containerColor = when {
@@ -405,12 +458,12 @@ private fun DayCell(
         else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
     }
     val border = if (isToday && !isSelected) {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f))
+        BorderStroke(SizeTokens.borderHairline, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f))
     } else null
 
     Surface(
         modifier = modifier
-            .defaultMinSize(minHeight = SizeTokens.minTouchTarget)
+            .defaultMinSize(minWidth = SizeTokens.minTouchTarget, minHeight = SizeTokens.minTouchTarget)
             .clip(ShapeTokens.small)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {
@@ -431,7 +484,8 @@ private fun DayCell(
                     text = day.format(weekdayFormatter),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -448,15 +502,24 @@ private fun DayCell(
                 modifier = Modifier.padding(top = SpacingTokens.xxs)
             ) {
                 occurrences.take(3).forEach { occ ->
-                    if (occ.status == OccurrenceStatus.COMPLETED_PAST) {
-                        RemindMeIcon(
+                    when (occ.status) {
+                        OccurrenceStatus.COMPLETED_PAST -> RemindMeIcon(
                             iconRes = AppIcons.Check,
                             contentDescription = null,
                             tint = RemindMeThemeTokens.extendedColors.success,
                             size = SpacingTokens.sm
                         )
-                    } else {
-                        Box(
+                        OccurrenceStatus.MISSED_PAST -> Box(
+                            modifier = Modifier
+                                .size(SizeTokens.badgeDotSize)
+                                .clip(CircleShape)
+                                .border(
+                                    SizeTokens.borderHairline,
+                                    RemindMeThemeTokens.extendedColors.warning,
+                                    CircleShape
+                                )
+                        )
+                        else -> Box(
                             modifier = Modifier
                                 .size(SizeTokens.badgeDotSize)
                                 .clip(CircleShape)
@@ -473,6 +536,14 @@ private fun DayCell(
 private fun indicatorColorFor(occ: ReminderOccurrence): Color {
     val extended = RemindMeThemeTokens.extendedColors
     if (occ.status == OccurrenceStatus.MISSED_PAST) return extended.warning
+    val customHex = occ.item.colorAccent?.takeIf { it.isNotBlank() }
+    val parsed = customHex?.let { hex ->
+        runCatching {
+            val normalized = if (hex.startsWith("#")) hex else "#$hex"
+            Color(normalized.toColorInt())
+        }.getOrNull()
+    }
+    if (parsed != null) return parsed
     return when (occ.item.category) {
         CategoryType.PERSON -> MaterialTheme.colorScheme.primary
         CategoryType.SUBSCRIPTION -> MaterialTheme.colorScheme.tertiary

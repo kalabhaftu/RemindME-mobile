@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -35,7 +36,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,6 +49,7 @@ import com.remindme.app.domain.models.OccurrenceStatus
 import com.remindme.app.domain.models.ReminderOccurrence
 import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
 import com.remindme.app.ui.designsystem.tokens.AppIcons
+import com.remindme.app.ui.designsystem.tokens.localizedCategoryLabel
 import com.remindme.app.ui.designsystem.components.RemindMeBadgePill
 import com.remindme.app.ui.designsystem.components.RemindMeEmptyState
 import com.remindme.app.ui.designsystem.components.RemindMeErrorSnackbarHost
@@ -83,6 +88,7 @@ fun NotificationsScreen(
             actionLabel = retryLabel,
             withDismissAction = true
         )
+        viewModel.clearError()
         if (res == SnackbarResult.ActionPerformed) {
             viewModel.loadData()
         }
@@ -120,11 +126,8 @@ fun NotificationsScreen(
                         }
                     }
                 )
-                PrimaryTabRow(
-                    selectedTabIndex = selectedTab,
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.primary
-                ) {
+                val scrollableTabs = LocalDensity.current.fontScale >= 1.3f
+                val tabContent: @Composable () -> Unit = {
                     tabs.forEachIndexed { index, title ->
                         Tab(
                             selected = selectedTab == index,
@@ -132,12 +135,28 @@ fun NotificationsScreen(
                             text = {
                                 Text(
                                     text = title,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
                         )
                     }
+                }
+                if (scrollableTabs) {
+                    PrimaryScrollableTabRow(
+                        selectedTabIndex = selectedTab,
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.primary,
+                        edgePadding = spacing.screenHorizontal,
+                        tabs = tabContent
+                    )
+                } else {
+                    PrimaryTabRow(
+                        selectedTabIndex = selectedTab,
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.primary,
+                        tabs = tabContent
+                    )
                 }
             }
         }
@@ -275,6 +294,7 @@ private fun InAppNotificationsTab(
                     .getOrDefault(notification.created_at)
             }
 
+            val unreadLabel = stringResource(R.string.notifications_unread_badge)
             RemindMeInteractiveCard(
                 onClick = {
                     if (isUnread) onMarkRead(notification.id)
@@ -288,7 +308,11 @@ private fun InAppNotificationsTab(
                     },
                     contentColor = MaterialTheme.colorScheme.onSurface
                 ),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {
+                        if (isUnread) stateDescription = unreadLabel
+                    }
             ) {
                 Row(
                     modifier = Modifier
@@ -306,12 +330,26 @@ private fun InAppNotificationsTab(
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = notification.title ?: stringResource(R.string.notifications_default_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = if (isUnread) FontWeight.Bold else FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = notification.title ?: stringResource(R.string.notifications_default_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = if (isUnread) FontWeight.Bold else FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (isUnread) {
+                                RemindMeBadgePill(
+                                    text = unreadLabel,
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
                         if (!notification.body.isNullOrBlank()) {
                             Spacer(modifier = Modifier.height(SpacingTokens.xs))
                             Text(
@@ -424,8 +462,7 @@ private fun NotificationOccurrenceCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(SpacingTokens.xxs))
-                val cat = occ.item.category.name.lowercase().replace("_", " ")
-                    .replaceFirstChar { it.uppercase() }
+                val cat = localizedCategoryLabel(occ.item.category)
                 Text(
                     text = stringResource(
                         R.string.notifications_item_sub,

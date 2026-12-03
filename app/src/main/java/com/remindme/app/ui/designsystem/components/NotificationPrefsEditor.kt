@@ -14,7 +14,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -27,6 +26,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.remindme.app.R
 import com.remindme.app.ui.designsystem.tokens.AppIcons
+import com.remindme.app.ui.designsystem.tokens.formatLocalizedTimeString
+import com.remindme.app.ui.designsystem.tokens.localizedChannelLabel
+import com.remindme.app.ui.designsystem.tokens.localizedLeadTimeLabel
+import com.remindme.app.ui.designsystem.tokens.localizedOffsetLabel
 import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
 import com.remindme.app.ui.designsystem.tokens.ShapeTokens
 import com.remindme.app.ui.designsystem.tokens.SpacingTokens
@@ -78,6 +81,8 @@ private fun ChannelPreferenceCard(
 
     val channelLabel = localizedChannelLabel(channel)
     val channelIcon = channelIconRes(channel)
+    val motion = RemindMeThemeTokens.motion
+    val spacing = RemindMeThemeTokens.spacing
 
     RemindMeCard(
         modifier = Modifier.fillMaxWidth(),
@@ -91,14 +96,18 @@ private fun ChannelPreferenceCard(
                 iconRes = channelIcon
             )
 
-            AnimatedVisibility(visible = pref.enabled) {
+            AnimatedVisibility(
+                visible = pref.enabled,
+                enter = motion.expandContent(),
+                exit = motion.collapseContent()
+            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
-                            start = SpacingTokens.lg,
-                            end = SpacingTokens.lg,
-                            bottom = SpacingTokens.lg
+                            start = spacing.cardPadding,
+                            end = spacing.cardPadding,
+                            bottom = spacing.cardPadding
                         ),
                     verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
                 ) {
@@ -116,7 +125,7 @@ private fun ChannelPreferenceCard(
                         if (pref.leadTime != "at_time" && pref.leadTime != "custom") {
                             RemindMePickerTile(
                                 label = stringResource(R.string.notif_advance_label),
-                                value = localizedOffsetDayLabel(pref.offsetDays),
+                                value = localizedOffsetLabel(pref.offsetDays),
                                 onClick = { showOffsetSheet = true },
                                 modifier = Modifier.weight(1f)
                             )
@@ -125,7 +134,7 @@ private fun ChannelPreferenceCard(
 
                     if (pref.leadTime == "custom") {
                         val formattedTime = if (pref.customTime.isNotBlank()) {
-                            formatTime12h(pref.customTime)
+                            formatLocalizedTimeString(pref.customTime)
                         } else {
                             stringResource(R.string.notif_custom_time_default)
                         }
@@ -166,7 +175,7 @@ private fun ChannelPreferenceCard(
 
     if (showOffsetSheet) {
         val labels = NotificationPrefDefaults.offsetDayOptions.associateWith { days ->
-            localizedOffsetDayLabel(days)
+            localizedOffsetLabel(days)
         }
         PickerBottomSheet(
             title = stringResource(R.string.notif_advance_dialog_title),
@@ -200,7 +209,7 @@ private fun ChannelPreferenceCard(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                RemindMeTextButton(onClick = {
                     val formatted = String.format(Locale.US, "%02d:%02d", timePickerState.hour, timePickerState.minute)
                     onPrefChange(pref.copy(customTime = formatted))
                     showTimePicker = false
@@ -209,21 +218,12 @@ private fun ChannelPreferenceCard(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showTimePicker = false }) {
+                RemindMeTextButton(onClick = { showTimePicker = false }) {
                     Text(text = stringResource(R.string.action_cancel))
                 }
             }
         )
     }
-}
-
-@Composable
-private fun localizedChannelLabel(channel: String): String = when (channel) {
-    "email" -> stringResource(R.string.notif_channel_email)
-    "push" -> stringResource(R.string.notif_channel_push)
-    "telegram" -> stringResource(R.string.notif_channel_telegram)
-    "in_app" -> stringResource(R.string.notif_channel_in_app)
-    else -> channel.uppercase(Locale.ROOT)
 }
 
 @DrawableRes
@@ -237,26 +237,12 @@ private fun channelIconRes(channel: String): Int = when (channel) {
 
 @Composable
 private fun localizedLeadTimeShort(key: String, customTime: String): String = when (key) {
-    "at_time" -> stringResource(R.string.notif_lead_at_time_short)
-    "morning_of" -> stringResource(R.string.notif_lead_morning_short)
-    "noon_of" -> stringResource(R.string.notif_lead_noon_short)
-    "evening_of" -> stringResource(R.string.notif_lead_evening_short)
     "custom" -> if (customTime.isNotBlank()) {
-        stringResource(R.string.notif_lead_custom_with_time, formatTime12h(customTime))
+        stringResource(R.string.notif_lead_custom_with_time, formatLocalizedTimeString(customTime))
     } else {
         stringResource(R.string.notif_lead_custom_short)
     }
-    else -> key
-}
-
-@Composable
-private fun localizedOffsetDayLabel(days: Int): String = when (days) {
-    0 -> stringResource(R.string.notif_offset_on_day)
-    1 -> stringResource(R.string.notif_offset_1_day)
-    3 -> stringResource(R.string.notif_offset_3_days)
-    7 -> stringResource(R.string.notif_offset_7_days)
-    14 -> stringResource(R.string.notif_offset_14_days)
-    else -> stringResource(R.string.notif_offset_fallback_days, days)
+    else -> localizedLeadTimeLabel(key)
 }
 
 @Composable
@@ -292,26 +278,17 @@ private fun localizedLeadTimeDescription(
             stringResource(R.string.notif_lead_evening_desc)
         }
         "custom" -> {
-            val formattedTime = if (customTime.isNotBlank()) formatTime12h(customTime) else "3:00 PM"
+            val formattedTime = if (customTime.isNotBlank()) {
+                formatLocalizedTimeString(customTime)
+            } else {
+                stringResource(R.string.notif_time_picker_default)
+            }
             if (dateText != null) {
                 stringResource(R.string.notif_lead_custom_desc_date, formattedTime, dateText)
             } else {
                 stringResource(R.string.notif_lead_custom_desc)
             }
         }
-        else -> key
+        else -> localizedLeadTimeLabel(key)
     }
-}
-
-private fun formatTime12h(time: String): String {
-    val parts = time.split(":")
-    val hour = parts.getOrNull(0)?.toIntOrNull() ?: return "9:00 AM"
-    val minute = parts.getOrNull(1)?.toIntOrNull() ?: 0
-    val amPm = if (hour < 12) "AM" else "PM"
-    val displayHour = when {
-        hour == 0 -> 12
-        hour > 12 -> hour - 12
-        else -> hour
-    }
-    return String.format(Locale.US, "%d:%02d %s", displayHour, minute, amPm)
 }

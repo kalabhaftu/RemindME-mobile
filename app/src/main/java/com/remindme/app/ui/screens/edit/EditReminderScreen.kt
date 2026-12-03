@@ -31,9 +31,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.remindme.app.R
 import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
 import com.remindme.app.ui.designsystem.tokens.AppIcons
+import com.remindme.app.ui.designsystem.tokens.localizedCategoryLabel
 import com.remindme.app.ui.designsystem.components.RemindMeBadgePill
 import com.remindme.app.ui.designsystem.components.RemindMeConfirmDialog
 import com.remindme.app.ui.designsystem.components.RemindMeDestructiveButton
+import com.remindme.app.ui.designsystem.components.RemindMeEmptyState
 import com.remindme.app.ui.designsystem.components.RemindMeErrorSnackbarHost
 import com.remindme.app.ui.designsystem.components.RemindMeIcon
 import com.remindme.app.ui.designsystem.components.RemindMeLoadingIndicator
@@ -60,7 +62,9 @@ fun EditReminderScreen(
         viewModel.loadReminder(reminderId)
     }
     LaunchedEffect(uiState.error) {
-        uiState.error?.let { snackbarHostState.showSnackbar(it) }
+        val err = uiState.error ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(err)
+        viewModel.clearError()
     }
     LaunchedEffect(uiState.isSuccess) {
         if (uiState.isSuccess) onBack()
@@ -99,13 +103,8 @@ fun EditReminderScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
                     ) {
-                        val categoryLabel = uiState.reminder?.category?.name
-                            .orEmpty()
-                            .lowercase()
-                            .replace("_", " ")
-                            .replaceFirstChar { it.uppercase() }
-                        if (categoryLabel.isNotBlank()) {
-                            RemindMeBadgePill(text = categoryLabel)
+                        uiState.reminder?.let { reminder ->
+                            RemindMeBadgePill(text = localizedCategoryLabel(reminder.category))
                         }
 
                         RemindMeTextField(
@@ -148,6 +147,18 @@ fun EditReminderScreen(
                         }
                     }
                 }
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                contentAlignment = Alignment.Center
+            ) {
+                RemindMeEmptyState(
+                    iconRes = AppIcons.Notifications,
+                    message = stringResource(R.string.edit_reminder_unavailable)
+                )
             }
         }
     }

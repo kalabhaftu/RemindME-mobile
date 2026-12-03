@@ -183,4 +183,8 @@ class NotificationsViewModel(application: Application) : AndroidViewModel(applic
     fun getMissed(): List<ReminderOccurrence> {
         return _uiState.value.allOccurrences.filter { it.status == OccurrenceStatus.MISSED_PAST }
     }
+
+    fun clearError() {
+        _uiState.update { it.copy(error = null) }
+    }
 }

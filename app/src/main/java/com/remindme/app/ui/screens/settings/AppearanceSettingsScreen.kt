@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -43,18 +44,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
+import androidx.compose.ui.text.style.TextOverflow
 import com.remindme.app.R
 import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
+import com.remindme.app.ui.designsystem.theme.accessibleContentColor
 import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.components.PersonAvatar
 import com.remindme.app.ui.designsystem.components.RemindMeBadgePill
@@ -142,23 +145,42 @@ fun AppearanceSettingsScreen(
                             ThemeMode.DARK to stringResource(R.string.appearance_mode_dark),
                             ThemeMode.AMOLED to stringResource(R.string.appearance_mode_amoled)
                         )
-                        Column(verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)) {
-                            modes.chunked(2).forEach { rowModes ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
-                                ) {
-                                    rowModes.forEach { (mode, label) ->
-                                        val isSelected = preferences.themeMode == mode
-                                        ChoiceChipCard(
-                                            label = label,
-                                            selected = isSelected,
-                                            onClick = {
-                                                motion.performSelectionHaptic(haptic)
-                                                scope.launch { repo.setThemeMode(mode) }
-                                            },
-                                            modifier = Modifier.weight(1f)
-                                        )
+                        val isLargeFont = LocalDensity.current.fontScale >= 1.5f
+                        Column(
+                            modifier = Modifier.selectableGroup(),
+                            verticalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
+                        ) {
+                            if (isLargeFont) {
+                                modes.forEach { (mode, label) ->
+                                    val isSelected = preferences.themeMode == mode
+                                    ChoiceChipCard(
+                                        label = label,
+                                        selected = isSelected,
+                                        onClick = {
+                                            motion.performSelectionHaptic(haptic)
+                                            scope.launch { repo.setThemeMode(mode) }
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            } else {
+                                modes.chunked(2).forEach { rowModes ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
+                                    ) {
+                                        rowModes.forEach { (mode, label) ->
+                                            val isSelected = preferences.themeMode == mode
+                                            ChoiceChipCard(
+                                                label = label,
+                                                selected = isSelected,
+                                                onClick = {
+                                                    motion.performSelectionHaptic(haptic)
+                                                    scope.launch { repo.setThemeMode(mode) }
+                                                },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -239,7 +261,8 @@ fun AppearanceSettingsScreen(
                                     val isSelected = !preferences.useDynamicColor &&
                                         preferences.colorPalette == ColorPalettePreset.CUSTOM &&
                                         preferences.customAccentArgb == seed.argb
-                                    val cd = stringResource(R.string.appearance_swatch_cd, seed.name)
+                                    val seedName = stringResource(seed.labelRes)
+                                    val cd = stringResource(R.string.appearance_swatch_cd, seedName)
                                     AccentSeedCircle(
                                         color = Color(seed.argb.toInt()),
                                         selected = isSelected,
@@ -269,16 +292,21 @@ fun AppearanceSettingsScreen(
                                             .clip(CircleShape)
                                             .background(Color.hsl(sliderHue, 0.72f, 0.46f))
                                             .border(
-                                                1.dp,
+                                                SizeTokens.borderHairline,
                                                 MaterialTheme.colorScheme.outlineVariant,
                                                 CircleShape
                                             )
                                     )
                                 }
+                                val hueSliderCd = stringResource(
+                                    R.string.appearance_custom_hue_cd,
+                                    sliderHue.toInt()
+                                )
                                 Slider(
                                     value = sliderHue,
                                     onValueChange = { hue -> sliderHue = hue },
                                     valueRange = 0f..360f,
+                                    modifier = Modifier.semantics { contentDescription = hueSliderCd },
                                     onValueChangeFinished = {
                                         val selectedColor = Color.hsl(sliderHue, 0.72f, 0.46f)
                                         val argb = 0xFF000000L or (selectedColor.toArgb().toLong() and 0x00FFFFFFL)
@@ -294,7 +322,10 @@ fun AppearanceSettingsScreen(
                     RemindMeSectionCard(
                         title = stringResource(R.string.appearance_density_section)
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)) {
+                        Column(
+                            modifier = Modifier.selectableGroup(),
+                            verticalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
+                        ) {
                             DensityOptionRow(
                                 title = stringResource(R.string.appearance_density_standard),
                                 description = stringResource(R.string.appearance_density_standard_desc),
@@ -321,7 +352,10 @@ fun AppearanceSettingsScreen(
                     RemindMeSectionCard(
                         title = stringResource(R.string.appearance_motion_section)
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)) {
+                        Column(
+                            modifier = Modifier.selectableGroup(),
+                            verticalArrangement = Arrangement.spacedBy(spacing.itemSpacing)
+                        ) {
                             val motionOptions = listOf(
                                 MotionPreference.FOLLOW_SYSTEM to stringResource(R.string.appearance_motion_follow_system),
                                 MotionPreference.EXPRESSIVE to stringResource(R.string.appearance_motion_expressive),
@@ -344,7 +378,10 @@ fun AppearanceSettingsScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .defaultMinSize(minHeight = SizeTokens.minTouchTarget)
-                                        .semantics(mergeDescendants = true) { selected = isSelected }
+                                        .semantics(mergeDescendants = true) {
+                                            role = Role.RadioButton
+                                            selected = isSelected
+                                        }
                                 ) {
                                     Row(
                                         modifier = Modifier
@@ -428,7 +465,7 @@ private fun AppearanceLivePreviewCard() {
         RemindMeCard(
             modifier = Modifier.fillMaxWidth(),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            border = BorderStroke(SizeTokens.borderHairline, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Row(
                 modifier = Modifier
@@ -488,13 +525,16 @@ private fun ChoiceChipCard(
             }
         ),
         border = if (selected) {
-            BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+            BorderStroke(SizeTokens.borderSelected, MaterialTheme.colorScheme.primary)
         } else {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            BorderStroke(SizeTokens.borderHairline, MaterialTheme.colorScheme.outlineVariant)
         },
         modifier = modifier
             .defaultMinSize(minHeight = SizeTokens.minTouchTarget)
-            .semantics(mergeDescendants = true) { this.selected = selected }
+            .semantics(mergeDescendants = true) {
+                role = Role.RadioButton
+                this.selected = selected
+            }
     ) {
         Row(
             modifier = Modifier
@@ -515,7 +555,7 @@ private fun ChoiceChipCard(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -538,13 +578,16 @@ private fun CuratedThemeSwatchTile(
             MaterialTheme.colorScheme.surfaceContainer
         },
         border = if (selected) {
-            BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+            BorderStroke(SizeTokens.borderSelected, MaterialTheme.colorScheme.primary)
         } else {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            BorderStroke(SizeTokens.borderHairline, MaterialTheme.colorScheme.outlineVariant)
         },
         modifier = Modifier
             .defaultMinSize(minHeight = SizeTokens.minTouchTarget)
-            .semantics(mergeDescendants = true) { this.selected = selected }
+            .semantics(mergeDescendants = true) {
+                role = Role.RadioButton
+                this.selected = selected
+            }
     ) {
         Row(
             modifier = Modifier.padding(horizontal = SpacingTokens.md, vertical = SpacingTokens.sm),
@@ -558,11 +601,10 @@ private fun CuratedThemeSwatchTile(
                 contentAlignment = Alignment.Center
             ) {
                 if (selected) {
-                    val luminance = ColorUtils.calculateLuminance(swatchColor.toArgb())
                     RemindMeIcon(
                         iconRes = AppIcons.Check,
                         contentDescription = null,
-                        tint = if (luminance > 0.45) Color.Black else Color.White,
+                        tint = accessibleContentColor(swatchColor),
                         size = SpacingTokens.md
                     )
                 }
@@ -588,9 +630,7 @@ private fun AccentSeedCircle(
     contentDescription: String,
     onClick: () -> Unit
 ) {
-    val checkTint = remember(color) {
-        if (ColorUtils.calculateLuminance(color.toArgb()) > 0.45) Color.Black else Color.White
-    }
+    val checkTint = remember(color) { accessibleContentColor(color) }
     Box(
         modifier = Modifier
             .size(SizeTokens.minTouchTarget)
@@ -604,12 +644,12 @@ private fun AccentSeedCircle(
     ) {
         Box(
             modifier = Modifier
-                .size(if (selected) 36.dp else 32.dp)
+                .size(if (selected) SizeTokens.swatchSelected else SizeTokens.swatchDefault)
                 .clip(CircleShape)
                 .background(color)
                 .then(
                     if (selected) {
-                        Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                        Modifier.border(SizeTokens.borderFocus, MaterialTheme.colorScheme.onSurface, CircleShape)
                     } else {
                         Modifier
                     }
@@ -646,7 +686,10 @@ private fun DensityOptionRow(
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = SizeTokens.minTouchTarget)
-            .semantics(mergeDescendants = true) { this.selected = selected }
+            .semantics(mergeDescendants = true) {
+                role = Role.RadioButton
+                this.selected = selected
+            }
     ) {
         Row(
             modifier = Modifier

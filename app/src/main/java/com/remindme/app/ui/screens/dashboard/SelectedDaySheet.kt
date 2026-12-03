@@ -91,10 +91,11 @@ fun SelectedDaySheet(
                         ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
+                        val spacing = RemindMeThemeTokens.spacing
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = SpacingTokens.md, vertical = SpacingTokens.md),
+                                .padding(spacing.cardPadding),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(

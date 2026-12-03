@@ -22,9 +22,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import coil.compose.AsyncImage
+import com.remindme.app.R
 import com.remindme.app.domain.models.CategoryType
 import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.tokens.ShapeTokens
@@ -54,14 +56,15 @@ fun PersonAvatar(
     size: Dp = SizeTokens.avatarSm
 ) {
     var failed by remember(avatarUrl) { mutableStateOf(false) }
-    val initials = remember(name) {
+    val fallbackInitial = stringResource(R.string.avatar_fallback_initial)
+    val initials = remember(name, fallbackInitial) {
         name.trim()
             .split(Regex("\\s+"))
             .take(2)
             .mapNotNull { it.firstOrNull() }
             .joinToString("")
             .uppercase()
-            .ifBlank { "?" }
+            .ifBlank { fallbackInitial }
     }
 
     Box(
@@ -100,14 +103,15 @@ fun BrandLogoImage(
     shape: Shape = ShapeTokens.small
 ) {
     var failed by remember(imageUrl) { mutableStateOf(false) }
-    val initials = remember(name) {
+    val brandInitial = stringResource(R.string.brand_initial)
+    val initials = remember(name, brandInitial) {
         name.trim()
             .split(Regex("\\s+"))
             .take(2)
             .mapNotNull { it.firstOrNull() }
             .joinToString("")
             .uppercase()
-            .ifBlank { "R" }
+            .ifBlank { brandInitial }
     }
 
     Box(

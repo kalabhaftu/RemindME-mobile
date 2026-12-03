@@ -17,6 +17,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.ViewModel
@@ -37,11 +39,19 @@ import com.remindme.app.R
 import com.remindme.app.domain.models.ReminderItem
 import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
 import com.remindme.app.ui.designsystem.tokens.AppIcons
+import com.remindme.app.ui.designsystem.tokens.formatLocalizedTimeString
+import com.remindme.app.ui.designsystem.tokens.localizedCategoryLabel
+import com.remindme.app.ui.designsystem.tokens.localizedChannelLabel
+import com.remindme.app.ui.designsystem.tokens.localizedCycleLabel
+import com.remindme.app.ui.designsystem.tokens.localizedLeadTimeLabel
+import com.remindme.app.ui.designsystem.tokens.localizedOffsetLabel
+import com.remindme.app.ui.designsystem.tokens.localizedRecurrenceLabel
 import com.remindme.app.ui.designsystem.components.RemindMeBadgePill
 import com.remindme.app.ui.designsystem.components.RemindMeCard
 import com.remindme.app.ui.designsystem.components.RemindMeConfirmDialog
 import com.remindme.app.ui.designsystem.components.RemindMeDestructiveButton
 import com.remindme.app.ui.designsystem.components.RemindMeEmptyState
+import com.remindme.app.ui.designsystem.components.RemindMeErrorSnackbarHost
 import com.remindme.app.ui.designsystem.components.RemindMeIcon
 import com.remindme.app.ui.designsystem.components.RemindMeIconButton
 import com.remindme.app.ui.designsystem.components.RemindMeLoadingIndicator
@@ -71,15 +81,22 @@ fun ReminderPreviewScreen(
         }
     )
     val state by vm.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
 
     LaunchedEffect(reminderId) { vm.loadReminder(reminderId) }
+    LaunchedEffect(state.error) {
+        val err = state.error ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(err)
+        vm.clearError()
+    }
     LaunchedEffect(state.isSuccess) {
         if (state.isSuccess) onBack()
     }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { RemindMeErrorSnackbarHost(hostState = snackbarHostState) },
         topBar = {
             RemindMeTopAppBar(
                 title = state.reminder?.name ?: stringResource(R.string.preview_default_title),
@@ -150,10 +167,7 @@ fun ReminderPreviewScreen(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 RemindMeBadgePill(
-                                    text = reminder.category.name
-                                        .replace('_', ' ')
-                                        .lowercase()
-                                        .replaceFirstChar { it.uppercase() }
+                                    text = localizedCategoryLabel(reminder.category)
                                 )
                             }
                         }
@@ -162,7 +176,7 @@ fun ReminderPreviewScreen(
                             title = stringResource(R.string.preview_details_section),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(spacing.itemSpacing)) {
                                 reminder.notes?.takeIf { it.isNotBlank() }?.let {
                                     PreviewKeyValueRow(
                                         label = stringResource(R.string.person_detail_notes),
@@ -183,15 +197,20 @@ fun ReminderPreviewScreen(
                                         )
                                     }
                                     if (sub.billingAmount != null) {
+                                        val currency = sub.billingCurrency ?: stringResource(R.string.sub_default_currency)
                                         PreviewKeyValueRow(
                                             label = stringResource(R.string.preview_billing_amount),
-                                            value = "${sub.billingCurrency ?: "USD"} ${sub.billingAmount}"
+                                            value = stringResource(
+                                                R.string.sub_currency_amount_format,
+                                                currency,
+                                                sub.billingAmount.toString()
+                                            )
                                         )
                                     }
                                     sub.cycle?.let {
                                         PreviewKeyValueRow(
                                             label = stringResource(R.string.preview_billing_cycle),
-                                            value = it.replaceFirstChar { c -> c.uppercase() }
+                                            value = localizedCycleLabel(it)
                                         )
                                     }
                                 }
@@ -206,7 +225,7 @@ fun ReminderPreviewScreen(
                                         if (rec.frequency != "none") {
                                             PreviewKeyValueRow(
                                                 label = stringResource(R.string.preview_repeating),
-                                                value = rec.frequency.replaceFirstChar { c -> c.uppercase() }
+                                                value = localizedRecurrenceLabel(rec.frequency)
                                             )
                                         }
                                     }
@@ -232,29 +251,29 @@ fun ReminderPreviewScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             } else {
-                                Column(verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(spacing.itemSpacing)) {
                                     enabledPrefs.forEachIndexed { idx, pref ->
                                         if (idx > 0) {
                                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                                         }
-                                        val offsetStr = when (pref.offsetDays) {
-                                            0 -> stringResource(R.string.preview_offset_same_day)
-                                            1 -> stringResource(R.string.notif_offset_1_day)
-                                            7 -> stringResource(R.string.notif_offset_7_days)
-                                            14 -> stringResource(R.string.notif_offset_14_days)
-                                            else -> stringResource(R.string.notif_offset_fallback_days, pref.offsetDays)
+                                        val offsetStr = localizedOffsetLabel(pref.offsetDays)
+                                        val leadStr = localizedLeadTimeLabel(pref.leadTime)
+                                        val leadWithTime = if (pref.leadTime == "custom" && pref.customTime.isNotBlank()) {
+                                            stringResource(
+                                                R.string.preview_lead_with_time,
+                                                leadStr,
+                                                formatLocalizedTimeString(pref.customTime)
+                                            )
+                                        } else {
+                                            leadStr
                                         }
-                                        val leadStr = pref.leadTime.replace('_', ' ')
-                                        val timeStr = if (pref.leadTime == "custom" && pref.customTime.isNotBlank()) {
-                                            " (${pref.customTime})"
-                                        } else ""
                                         PreviewKeyValueRow(
-                                            label = pref.channel.replace('_', ' ').replaceFirstChar { c -> c.uppercase() },
+                                            label = localizedChannelLabel(pref.channel),
                                             value = stringResource(
                                                 R.string.preview_notification_item,
                                                 offsetStr,
-                                                leadStr,
-                                                timeStr
+                                                leadWithTime,
+                                                ""
                                             )
                                         )
                                     }
@@ -264,6 +283,8 @@ fun ReminderPreviewScreen(
 
                         RemindMeDestructiveButton(
                             onClick = { showDeleteConfirmation = true },
+                            enabled = !state.isSaving,
+                            loading = state.isSaving,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             RemindMeIcon(
@@ -300,22 +321,43 @@ fun ReminderPreviewScreen(
 
 @Composable
 private fun PreviewKeyValueRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(end = SpacingTokens.md)
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+    val stackVertical = LocalDensity.current.fontScale >= 1.4f || value.length > 28
+    if (stackVertical) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(SpacingTokens.xxs)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(SpacingTokens.md),
+            verticalAlignment = Alignment.Top
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(0.9f)
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1.1f)
+            )
+        }
     }
 }

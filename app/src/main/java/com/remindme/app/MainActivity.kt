@@ -22,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -40,6 +38,7 @@ import com.remindme.app.data.remote.SupabaseManager
 import com.remindme.app.services.LaunchUpdateNotifier
 import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.components.RemindMeIcon
+import com.remindme.app.ui.designsystem.components.RemindMeTextButton
 import com.remindme.app.ui.designsystem.theme.LocalIsDarkTheme
 import com.remindme.app.ui.designsystem.theme.RemindMeTheme
 import com.remindme.app.ui.designsystem.tokens.ShapeTokens
@@ -143,7 +142,7 @@ class MainActivity : ComponentActivity() {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .heightIn(max = 280.dp)
+                                        .heightIn(max = SizeTokens.maxCrashDialogHeight)
                                         .verticalScroll(rememberScrollState())
                                 ) {
                                     Text(
@@ -154,7 +153,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                             confirmButton = {
-                                TextButton(onClick = {
+                                RemindMeTextButton(onClick = {
                                     val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
                                     clipboard.setPrimaryClip(ClipData.newPlainText("CrashLog", lastCrash))
                                     Toast.makeText(this@MainActivity, copiedToast, Toast.LENGTH_SHORT).show()
@@ -163,7 +162,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                             dismissButton = {
-                                TextButton(onClick = {
+                                RemindMeTextButton(onClick = {
                                     showCrash = false
                                     prefs.edit { remove("last_crash") }
                                 }) {

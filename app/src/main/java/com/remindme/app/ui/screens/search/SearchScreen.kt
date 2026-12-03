@@ -249,8 +249,7 @@ private fun SearchResultCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = item.category.name.lowercase().replace("_", " ")
-                        .replaceFirstChar { it.uppercase() },
+                    text = com.remindme.app.ui.designsystem.tokens.localizedCategoryLabel(item.category),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

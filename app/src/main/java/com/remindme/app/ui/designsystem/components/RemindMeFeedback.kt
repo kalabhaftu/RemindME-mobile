@@ -52,8 +52,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.remindme.app.R
-import com.remindme.app.ui.designsystem.tokens.AppIcons
+import com.remindme.app.ui.designsystem.motion.RemindMeMotion
 import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
+import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.tokens.ShapeTokens
 import com.remindme.app.ui.designsystem.tokens.SizeTokens
 import com.remindme.app.ui.designsystem.tokens.SpacingTokens
@@ -327,7 +328,7 @@ fun RemindMeSkeletonList(
             initialValue = 0.35f,
             targetValue = 0.75f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 850),
+                animation = tween(durationMillis = RemindMeMotion.SKELETON_PULSE_DURATION_MS),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "skeleton_alpha"

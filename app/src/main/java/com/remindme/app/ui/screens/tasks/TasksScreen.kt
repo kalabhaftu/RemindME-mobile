@@ -78,6 +78,7 @@ fun TasksScreen(
             actionLabel = retryLabel,
             withDismissAction = true
         )
+        viewModel.clearError()
         if (res == SnackbarResult.ActionPerformed) {
             viewModel.fetchTasks()
         }

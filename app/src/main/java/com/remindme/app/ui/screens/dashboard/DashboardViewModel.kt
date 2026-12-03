@@ -128,7 +128,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     fun markDone(id: String, dueAt: LocalDate) {
         viewModelScope.launch {
             try {
-                val dateStr = String.format("%04d-%02d-%02d", dueAt.year, dueAt.monthValue, dueAt.dayOfMonth)
+                val dateStr = String.format(java.util.Locale.US, "%04d-%02d-%02d", dueAt.year, dueAt.monthValue, dueAt.dayOfMonth)
                 repository.markTaskDone(id, dateStr)
                 fetchReminders(showLoading = false)
             } catch (e: Exception) {
@@ -140,12 +140,16 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     fun snooze(id: String, date: LocalDate) {
         viewModelScope.launch {
             try {
-                val dateStr = String.format("%04d-%02d-%02d", date.year, date.monthValue, date.dayOfMonth)
+                val dateStr = String.format(java.util.Locale.US, "%04d-%02d-%02d", date.year, date.monthValue, date.dayOfMonth)
                 repository.snoozeReminder(id, dateStr)
                 fetchReminders(showLoading = false)
             } catch (e: Exception) {
                 _uiState.update { it.copy(error = "Failed to snooze reminder") }
             }
         }
+    }
+
+    fun clearError() {
+        _uiState.update { it.copy(error = null) }
     }
 }

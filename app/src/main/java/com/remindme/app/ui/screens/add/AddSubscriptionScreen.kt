@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -130,7 +131,11 @@ fun AddSubscriptionScreen(
                         label = stringResource(R.string.field_service_name)
                     )
 
-                    AnimatedVisibility(visible = uiState.isResolvingLogo || uiState.logoUrl != null) {
+                    AnimatedVisibility(
+                        visible = uiState.isResolvingLogo || uiState.logoUrl != null,
+                        enter = motion.expandContent(),
+                        exit = motion.collapseContent()
+                    ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(vertical = SpacingTokens.xxs)
@@ -167,24 +172,41 @@ fun AddSubscriptionScreen(
                         onClick = { showDatePicker = true }
                     )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(SpacingTokens.md),
-                        verticalAlignment = Alignment.Top
-                    ) {
+                    val stackAmountCurrency = LocalDensity.current.fontScale >= 1.4f
+                    if (stackAmountCurrency) {
                         RemindMeTextField(
                             value = uiState.amount,
                             onValueChange = viewModel::updateAmount,
                             label = stringResource(R.string.field_amount),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.weight(1.6f)
+                            modifier = Modifier.fillMaxWidth()
                         )
                         RemindMePickerTile(
                             label = stringResource(R.string.field_currency),
                             value = uiState.currency,
                             onClick = { showCurrencyPicker = true },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.fillMaxWidth()
                         )
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(SpacingTokens.md),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            RemindMeTextField(
+                                value = uiState.amount,
+                                onValueChange = viewModel::updateAmount,
+                                label = stringResource(R.string.field_amount),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                modifier = Modifier.weight(1.6f)
+                            )
+                            RemindMePickerTile(
+                                label = stringResource(R.string.field_currency),
+                                value = uiState.currency,
+                                onClick = { showCurrencyPicker = true },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
 
                     RemindMePickerTile(

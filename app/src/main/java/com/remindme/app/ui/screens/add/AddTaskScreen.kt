@@ -127,6 +127,7 @@ fun AddTaskScreen(
 
     LaunchedEffect(uiState.isSuccess) {
         if (uiState.isSuccess) {
+            viewModel.clearSuccess()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                 PackageManager.PERMISSION_GRANTED
@@ -199,9 +200,9 @@ fun AddTaskScreen(
                                     MaterialTheme.colorScheme.surfaceContainerLow
                                 },
                                 border = if (isSelected) {
-                                    BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                                    BorderStroke(SizeTokens.borderHairline, MaterialTheme.colorScheme.primary)
                                 } else {
-                                    BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                    BorderStroke(SizeTokens.borderHairline, MaterialTheme.colorScheme.outlineVariant)
                                 },
                                 modifier = Modifier
                                     .defaultMinSize(

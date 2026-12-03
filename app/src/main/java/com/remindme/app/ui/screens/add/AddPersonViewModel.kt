@@ -197,7 +197,7 @@ class AddPersonViewModel(application: Application) : AndroidViewModel(applicatio
     fun uploadAvatar(bytes: ByteArray, extension: String) {
         viewModelScope.launch {
             setAvatarUploading(true)
-            setError("")
+            _uiState.update { it.copy(error = null) }
             try {
                 val userId = SupabaseManager.client.auth.currentSessionOrNull()?.user?.id
                     ?: AuthCache.getUserId(getApplication())
