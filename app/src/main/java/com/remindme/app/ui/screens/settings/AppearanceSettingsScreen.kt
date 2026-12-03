@@ -224,23 +224,33 @@ fun AppearanceSettingsScreen(
                                 ColorPalettePreset.OCEAN to stringResource(R.string.appearance_preset_ocean)
                             )
 
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm),
-                                verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
-                            ) {
-                                curatedPresets.forEach { (preset, label) ->
-                                    val isSelected = !preferences.useDynamicColor &&
-                                        preferences.colorPalette == preset
-                                    CuratedThemeSwatchTile(
-                                        label = label,
-                                        swatchColor = Color(preset.previewArgb.toInt()),
-                                        selected = isSelected,
-                                        onClick = {
-                                            motion.performSelectionHaptic(haptic)
-                                            scope.launch { repo.setColorPalette(preset) }
+                            Column(verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)) {
+                                curatedPresets.chunked(2).forEach { rowPresets ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
+                                    ) {
+                                        if (rowPresets.size == 1) {
+                                            Spacer(modifier = Modifier.weight(0.5f))
                                         }
-                                    )
+                                        rowPresets.forEach { (preset, label) ->
+                                            val isSelected = !preferences.useDynamicColor &&
+                                                preferences.colorPalette == preset
+                                            CuratedThemeSwatchTile(
+                                                label = label,
+                                                swatchColor = Color(preset.previewArgb.toInt()),
+                                                selected = isSelected,
+                                                onClick = {
+                                                    motion.performSelectionHaptic(haptic)
+                                                    scope.launch { repo.setColorPalette(preset) }
+                                                },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                        if (rowPresets.size == 1) {
+                                            Spacer(modifier = Modifier.weight(0.5f))
+                                        }
+                                    }
                                 }
                             }
 
@@ -539,6 +549,7 @@ private fun ChoiceChipCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .defaultMinSize(minHeight = SizeTokens.minTouchTarget)
                 .padding(horizontal = SpacingTokens.md, vertical = SpacingTokens.md),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
@@ -567,7 +578,8 @@ private fun CuratedThemeSwatchTile(
     label: String,
     swatchColor: Color,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Surface(
         onClick = onClick,
@@ -582,7 +594,8 @@ private fun CuratedThemeSwatchTile(
         } else {
             BorderStroke(SizeTokens.borderHairline, MaterialTheme.colorScheme.outlineVariant)
         },
-        modifier = Modifier
+        modifier = modifier
+            .fillMaxWidth()
             .defaultMinSize(minHeight = SizeTokens.minTouchTarget)
             .semantics(mergeDescendants = true) {
                 role = Role.RadioButton
@@ -590,8 +603,12 @@ private fun CuratedThemeSwatchTile(
             }
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = SpacingTokens.md, vertical = SpacingTokens.sm),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = SizeTokens.minTouchTarget)
+                .padding(horizontal = SpacingTokens.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
         ) {
             Box(
                 modifier = Modifier

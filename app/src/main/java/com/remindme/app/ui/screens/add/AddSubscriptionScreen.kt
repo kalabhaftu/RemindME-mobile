@@ -1,6 +1,8 @@
 package com.remindme.app.ui.screens.add
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -27,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -34,6 +38,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.remindme.app.R
+import com.remindme.app.services.LogoResolver
 import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
 import com.remindme.app.ui.designsystem.components.BrandLogoImage
 import com.remindme.app.ui.designsystem.components.NotificationPrefsEditor
@@ -48,6 +53,7 @@ import com.remindme.app.ui.designsystem.components.RemindMeTextField
 import com.remindme.app.ui.designsystem.components.RemindMeTopAppBar
 import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
 import com.remindme.app.ui.designsystem.tokens.SizeTokens
+import com.remindme.app.ui.designsystem.tokens.ShapeTokens
 import com.remindme.app.ui.designsystem.tokens.SpacingTokens
 import java.time.format.DateTimeFormatter
 
@@ -132,34 +138,95 @@ fun AddSubscriptionScreen(
                     )
 
                     AnimatedVisibility(
-                        visible = uiState.isResolvingLogo || uiState.logoUrl != null,
+                        visible = uiState.isResolvingLogo || uiState.logoSearchResults.isNotEmpty() ||
+                            uiState.logoSearchCompleted || uiState.logoUrl != null || uiState.logoDomain != null,
                         enter = motion.expandContent(),
                         exit = motion.collapseContent()
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(vertical = SpacingTokens.xxs)
-                        ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(SpacingTokens.xs)) {
                             if (uiState.isResolvingLogo) {
-                                RemindMeLoadingIndicator(size = SizeTokens.iconSm)
-                                Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    RemindMeLoadingIndicator(size = SizeTokens.iconSm)
+                                    Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                                    Text(
+                                        text = stringResource(R.string.logo_fetching),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+
+                            if (uiState.logoSearchResults.isNotEmpty()) {
                                 Text(
-                                    text = stringResource(R.string.logo_fetching),
+                                    text = stringResource(R.string.logo_choose_match),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            uiState.logoSearchResults.forEach { result ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(ShapeTokens.medium)
+                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                        .clickable { viewModel.selectLogo(result) }
+                                        .padding(SpacingTokens.sm),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    BrandLogoImage(
+                                        name = result.name,
+                                        imageUrl = result.iconUrl,
+                                        size = SizeTokens.avatarSm
+                                    )
+                                    Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                                    Column {
+                                        Text(result.name, style = MaterialTheme.typography.bodyMedium)
+                                        Text(
+                                            result.domain,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (uiState.logoSearchCompleted && uiState.logoSearchResults.isEmpty()) {
+                                Text(
+                                    text = stringResource(
+                                        if (LogoResolver.isConfigured) R.string.logo_search_no_results
+                                        else R.string.logo_search_not_configured
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                            } else if (uiState.logoUrl != null) {
-                                BrandLogoImage(
-                                    name = uiState.name,
-                                    imageUrl = uiState.logoUrl,
-                                    size = SizeTokens.avatarSm
-                                )
-                                Spacer(modifier = Modifier.width(SpacingTokens.sm))
+                            }
+
+                            if (!uiState.isResolvingLogo && uiState.logoSearchResults.isEmpty() &&
+                                (uiState.logoUrl != null || uiState.logoDomain != null)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(vertical = SpacingTokens.xxs)
+                                ) {
+                                    BrandLogoImage(
+                                        name = uiState.name,
+                                        imageUrl = uiState.logoUrl,
+                                        size = SizeTokens.avatarSm,
+                                        fallbackImageUrls = uiState.logoCandidates.drop(1),
+                                        onLogoLoaded = viewModel::markLogoLoaded,
+                                        onAllLogosFailed = viewModel::markLogoFailed
+                                    )
+                                    Spacer(modifier = Modifier.width(SpacingTokens.sm))
                                 Text(
-                                    text = stringResource(R.string.logo_preview),
+                                    text = stringResource(
+                                        if (uiState.logoUrl != null) R.string.logo_preview
+                                        else R.string.logo_unavailable
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                }
                             }
                         }
                     }
@@ -191,20 +258,24 @@ fun AddSubscriptionScreen(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(SpacingTokens.md),
-                            verticalAlignment = Alignment.Top
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             RemindMeTextField(
                                 value = uiState.amount,
                                 onValueChange = viewModel::updateAmount,
                                 label = stringResource(R.string.field_amount),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                modifier = Modifier.weight(1.6f)
+                                modifier = Modifier
+                                    .weight(1.6f)
+                                    .heightIn(min = SizeTokens.pickerTileHeight)
                             )
                             RemindMePickerTile(
                                 label = stringResource(R.string.field_currency),
                                 value = uiState.currency,
                                 onClick = { showCurrencyPicker = true },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = SizeTokens.pickerTileHeight)
                             )
                         }
                     }

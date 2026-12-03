@@ -187,6 +187,10 @@
     <string name="field_service_name">Service name *</string>
     <string name="logo_fetching">Fetching brand logo…</string>
     <string name="logo_preview">Logo preview</string>
+    <string name="logo_unavailable">Logo not found</string>
+    <string name="logo_choose_match">Choose the matching brand</string>
+    <string name="logo_search_no_results">No brand matches found. Try another name.</string>
+    <string name="logo_search_not_configured">Brand search is not configured yet.</string>
     <string name="field_renewal_date">Renewal Date *</string>
     <string name="field_renewal_date_placeholder">Select renewal date</string>
     <string name="field_amount">Amount</string>

@@ -37,6 +37,7 @@ android {
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${localProperties.getProperty("SUPABASE_ANON_KEY", "")}\"")
         buildConfigField("String", "WEB_API_URL", "\"${localProperties.getProperty("WEB_API_URL", "https://remind-me-web-roan.vercel.app")}\"")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${localProperties.getProperty("GOOGLE_WEB_CLIENT_ID", "")}\"")
+        buildConfigField("String", "BRANDFETCH_CLIENT_ID", "\"${localProperties.getProperty("BRANDFETCH_CLIENT_ID", System.getenv("BRANDFETCH_CLIENT_ID") ?: "")}\"")
     }
 
     signingConfigs {

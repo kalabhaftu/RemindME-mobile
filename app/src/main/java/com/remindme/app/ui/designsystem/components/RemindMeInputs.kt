@@ -159,10 +159,11 @@ fun RemindMePickerTile(
     @DrawableRes leadingIcon: Int? = null
 ) {
     val spacing = RemindMeThemeTokens.spacing
+    val pickerMinHeight = maxOf(spacing.controlMinHeight, SizeTokens.pickerTileHeight)
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = spacing.controlMinHeight)
+            .defaultMinSize(minHeight = pickerMinHeight)
             .clip(ShapeTokens.medium)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {},
@@ -172,6 +173,7 @@ fun RemindMePickerTile(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .defaultMinSize(minHeight = pickerMinHeight)
                 .padding(horizontal = SpacingTokens.lg, vertical = SpacingTokens.md),
             verticalAlignment = Alignment.CenterVertically
         ) {

@@ -118,7 +118,7 @@ fun TemplatesScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             RemindMeEmptyState(
-                                illustrationRes = R.drawable.empty_templates,
+                                iconRes = AppIcons.Book,
                                 message = stringResource(R.string.templates_empty),
                                 actionLabel = stringResource(R.string.templates_add_cd),
                                 onAction = { showCreate = true }

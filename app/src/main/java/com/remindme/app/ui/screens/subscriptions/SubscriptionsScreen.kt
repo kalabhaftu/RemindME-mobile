@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.remindme.app.R
 import com.remindme.app.domain.models.ReminderItem
+import com.remindme.app.services.LogoResolver
 import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
 import com.remindme.app.ui.adaptive.rememberRemindMeAdaptiveLayout
 import com.remindme.app.ui.designsystem.components.BrandLogoImage
@@ -198,7 +199,8 @@ private fun SubscriptionRowCard(
             BrandLogoImage(
                 name = item.name,
                 imageUrl = logo,
-                size = SizeTokens.brandImageSize
+                size = SizeTokens.brandImageSize,
+                fallbackImageUrls = LogoResolver.fallbackUrls(sub?.logoDomain)
             )
 
             Spacer(modifier = Modifier.width(SpacingTokens.md))

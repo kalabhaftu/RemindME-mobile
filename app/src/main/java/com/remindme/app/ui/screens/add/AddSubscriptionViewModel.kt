@@ -9,6 +9,7 @@ import com.remindme.app.data.repository.OfflineReminderRepository
 import com.remindme.app.ui.preferences.ChannelPref
 import com.remindme.app.ui.preferences.NotificationPrefsStore
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +19,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import io.github.jan.supabase.auth.auth
 import com.remindme.app.services.LogoResolver
+import com.remindme.app.services.BrandSearchResult
 
 data class AddSubscriptionUiState(
     val name: String = "",
@@ -27,6 +29,9 @@ data class AddSubscriptionUiState(
     val renewalDate: LocalDateTime? = null,
     val notes: String = "",
     val logoUrl: String? = null,
+    val logoCandidates: List<String> = emptyList(),
+    val logoSearchResults: List<BrandSearchResult> = emptyList(),
+    val logoSearchCompleted: Boolean = false,
     val logoDomain: String? = null,
     val logoLoaded: Boolean = false,
     val isResolvingLogo: Boolean = false,
@@ -49,11 +54,22 @@ class AddSubscriptionViewModel(application: Application) : AndroidViewModel(appl
     }
 
     fun updateName(name: String) {
-        _uiState.update { it.copy(name = name, logoUrl = null, logoDomain = null, logoLoaded = false) }
+        _uiState.update {
+            it.copy(
+                name = name,
+                logoUrl = null,
+                logoCandidates = emptyList(),
+                logoSearchResults = emptyList(),
+                logoSearchCompleted = false,
+                logoDomain = null,
+                logoLoaded = false,
+                isResolvingLogo = false
+            )
+        }
         resolveLogoJob?.cancel()
         resolveLogoJob = viewModelScope.launch {
             delay(800)
-            resolveLogo(name)
+            searchLogos(name)
         }
     }
 
@@ -74,6 +90,9 @@ class AddSubscriptionViewModel(application: Application) : AndroidViewModel(appl
                 renewalDate = null,
                 notes = initialNotes.orEmpty(),
                 logoUrl = null,
+                logoCandidates = emptyList(),
+                logoSearchResults = emptyList(),
+                logoSearchCompleted = false,
                 logoDomain = null,
                 logoLoaded = false,
                 isResolvingLogo = false,
@@ -112,7 +131,13 @@ class AddSubscriptionViewModel(application: Application) : AndroidViewModel(appl
                             runCatching { java.time.LocalDate.parse(value.take(10)).atStartOfDay() }.getOrNull()
                         },
                         notes = item.notes ?: "",
-                        logoUrl = subscription?.logoUrl,
+                        logoUrl = LogoResolver.logoUrl(subscription?.logoDomain) ?: subscription?.logoUrl,
+                        logoCandidates = (
+                            listOfNotNull(LogoResolver.logoUrl(subscription?.logoDomain), subscription?.logoUrl) +
+                                LogoResolver.fallbackUrls(subscription?.logoDomain)
+                            ).distinct(),
+                        logoSearchResults = emptyList(),
+                        logoSearchCompleted = false,
                         logoDomain = subscription?.logoDomain,
                         logoLoaded = false,
                         notificationPrefs = item.notificationPreferences
@@ -134,24 +159,56 @@ class AddSubscriptionViewModel(application: Application) : AndroidViewModel(appl
         }
     }
 
-    private suspend fun resolveLogo(query: String) {
+    private suspend fun searchLogos(query: String) {
         if (query.isBlank()) return
         _uiState.update { it.copy(isResolvingLogo = true) }
         try {
-            val resolution = LogoResolver.resolve(query)
-            if (resolution != null) {
-                _uiState.update { it.copy(logoUrl = resolution.logoUrl, logoDomain = resolution.domain, logoLoaded = false, isResolvingLogo = false) }
-            } else {
-                _uiState.update { it.copy(isResolvingLogo = false) }
+            val results = LogoResolver.search(query)
+            _uiState.update {
+                it.copy(
+                    logoSearchResults = results,
+                    logoSearchCompleted = true,
+                    isResolvingLogo = false
+                )
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             _uiState.update { it.copy(isResolvingLogo = false) }
         }
     }
 
-    fun markLogoLoaded() = _uiState.update { it.copy(logoLoaded = true) }
+    fun selectLogo(result: BrandSearchResult) {
+        val candidates = LogoResolver.fallbackUrls(result.domain)
+        _uiState.update {
+            it.copy(
+                logoUrl = candidates.firstOrNull(),
+                logoCandidates = candidates,
+                logoDomain = result.domain,
+                logoSearchResults = emptyList(),
+                logoSearchCompleted = false,
+                logoLoaded = false,
+                isResolvingLogo = false
+            )
+        }
+        resolveLogoJob?.cancel()
+    }
 
-    fun markLogoFailed() = _uiState.update { it.copy(logoUrl = null, logoLoaded = false) }
+    fun markLogoLoaded(logoUrl: String) = _uiState.update { state ->
+        if (state.logoUrl == logoUrl && state.logoLoaded) {
+            state
+        } else {
+            state.copy(
+                logoUrl = logoUrl,
+                logoCandidates = (listOf(logoUrl) + state.logoCandidates).distinct(),
+                logoLoaded = true
+            )
+        }
+    }
+
+    fun markLogoFailed() = _uiState.update {
+        it.copy(logoUrl = null, logoCandidates = emptyList(), logoLoaded = false)
+    }
 
     fun saveSubscription() {
         val currentName = _uiState.value.name
@@ -186,7 +243,7 @@ class AddSubscriptionViewModel(application: Application) : AndroidViewModel(appl
                     billingCurrency = _uiState.value.currency,
                     cycle = _uiState.value.cycle,
                     renewalDate = renewalDateStr,
-                    logoUrl = _uiState.value.logoUrl,
+                    logoUrl = if (_uiState.value.logoDomain.isNullOrBlank()) _uiState.value.logoUrl else null,
                     logoDomain = _uiState.value.logoDomain
                 )
                 

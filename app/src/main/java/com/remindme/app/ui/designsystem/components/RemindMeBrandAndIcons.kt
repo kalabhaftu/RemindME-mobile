@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -21,16 +22,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import coil.compose.AsyncImage
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import com.remindme.app.R
+import com.remindme.app.BuildConfig
 import com.remindme.app.domain.models.CategoryType
 import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.tokens.ShapeTokens
 import com.remindme.app.ui.designsystem.tokens.SizeTokens
+import com.remindme.app.ui.designsystem.tokens.SpacingTokens
 
 @Composable
 fun RemindMeIcon(
@@ -100,40 +106,62 @@ fun BrandLogoImage(
     imageUrl: String?,
     modifier: Modifier = Modifier,
     size: Dp = SizeTokens.brandImageSize,
-    shape: Shape = ShapeTokens.small
+    shape: Shape = ShapeTokens.small,
+    fallbackImageUrls: List<String> = emptyList(),
+    onLogoLoaded: ((String) -> Unit)? = null,
+    onAllLogosFailed: (() -> Unit)? = null
 ) {
-    var failed by remember(imageUrl) { mutableStateOf(false) }
-    val brandInitial = stringResource(R.string.brand_initial)
-    val initials = remember(name, brandInitial) {
-        name.trim()
-            .split(Regex("\\s+"))
-            .take(2)
-            .mapNotNull { it.firstOrNull() }
-            .joinToString("")
-            .uppercase()
-            .ifBlank { brandInitial }
+    val imageUrls = remember(imageUrl, fallbackImageUrls) {
+        (listOfNotNull(imageUrl?.takeIf(String::isNotBlank)) + fallbackImageUrls)
+            .filter(String::isNotBlank)
+            .distinct()
+    }
+    var imageIndex by remember(imageUrls) { mutableStateOf(0) }
+    var failed by remember(imageUrls) { mutableStateOf(imageUrls.isEmpty()) }
+    val context = LocalContext.current
+    val imageRequest = remember(imageUrls, imageIndex, context) {
+        val url = imageUrls.getOrNull(imageIndex)
+        ImageRequest.Builder(context)
+            .data(url)
+            .apply {
+                if (url?.startsWith("https://cdn.brandfetch.io/") == true) {
+                    addHeader("Referer", "${BuildConfig.WEB_API_URL.trimEnd('/')}/")
+                    memoryCachePolicy(CachePolicy.DISABLED)
+                    diskCachePolicy(CachePolicy.DISABLED)
+                }
+            }
+            .build()
     }
 
     Box(
         modifier = modifier
             .size(size)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.tertiaryContainer),
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center
     ) {
-        if (!imageUrl.isNullOrBlank() && !failed) {
+        if (imageUrls.isNotEmpty() && !failed) {
             AsyncImage(
-                model = imageUrl,
+                model = imageRequest,
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-                onError = { failed = true }
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize().padding(SpacingTokens.xs),
+                onSuccess = { onLogoLoaded?.invoke(imageUrls[imageIndex]) },
+                onError = {
+                    if (imageIndex < imageUrls.lastIndex) {
+                        imageIndex += 1
+                    } else {
+                        failed = true
+                        onAllLogosFailed?.invoke()
+                    }
+                }
             )
         } else {
-            Text(
-                text = initials,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onTertiaryContainer
+            RemindMeIcon(
+                iconRes = AppIcons.CreditCard,
+                contentDescription = name,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                size = SizeTokens.iconSm
             )
         }
     }

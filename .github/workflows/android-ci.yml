@@ -25,6 +25,7 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           WEB_API_URL: ${{ secrets.WEB_API_URL }}
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+          BRANDFETCH_CLIENT_ID: ${{ secrets.BRANDFETCH_CLIENT_ID }}
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           set -euo pipefail
@@ -38,6 +39,7 @@ jobs:
           SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
           WEB_API_URL=$WEB_API_URL
           GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID
+          BRANDFETCH_CLIENT_ID=$BRANDFETCH_CLIENT_ID
           EOF
       - name: Build and test
         run: ./gradlew test assembleDebug

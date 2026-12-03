@@ -10,7 +10,6 @@ import android.util.Log
 import com.remindme.app.data.AuthCache
 import com.remindme.app.data.remote.SupabaseManager
 import com.remindme.app.domain.models.ReminderItem
-import com.remindme.app.services.LogoResolver
 import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -322,22 +321,7 @@ class OfflineReminderRepository(
             try {
                 when (op.type) {
                     "add" -> op.payload?.let { payload ->
-                        val item = json.decodeFromString<ReminderItem>(payload)
-                        val sub = item.subscriptionDetails
-                        val itemToSave = if (item.category == com.remindme.app.domain.models.CategoryType.SUBSCRIPTION && sub?.logoUrl == null) {
-                            val resolved = runCatching { LogoResolver.resolve(item.name) }.getOrNull()
-                            if (resolved != null && sub != null) {
-                                val updated = item.copy(
-                                    subscriptionDetails = sub.copy(
-                                        logoUrl = resolved.logoUrl,
-                                        logoDomain = resolved.domain
-                                    )
-                                )
-                                cacheReminder(updated)
-                                updated
-                            } else item
-                        } else item
-                        remoteRepository.addReminder(itemToSave)
+                        remoteRepository.addReminder(json.decodeFromString<ReminderItem>(payload))
                     }
                     "update" -> op.payload?.let { remoteRepository.updateReminder(json.decodeFromString<ReminderItem>(it)) }
                     "delete" -> remoteRepository.deleteReminder(op.reminderId)

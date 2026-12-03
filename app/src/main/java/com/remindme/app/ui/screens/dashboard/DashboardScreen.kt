@@ -25,12 +25,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -325,13 +327,15 @@ private fun DashboardStatCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(spacing.cardPadding)
+                .padding(spacing.cardPadding),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = count.toString(),
                 style = MaterialTheme.typography.headlineMedium.tabularNumbers(),
                 fontWeight = FontWeight.Bold,
-                color = contentColor
+                color = contentColor,
+                textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(SpacingTokens.xxs))
             Text(
@@ -339,7 +343,8 @@ private fun DashboardStatCard(
                 style = MaterialTheme.typography.labelMedium,
                 color = contentColor.copy(alpha = 0.85f),
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
             )
         }
     }

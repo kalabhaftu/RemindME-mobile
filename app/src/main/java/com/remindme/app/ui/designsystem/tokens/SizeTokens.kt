@@ -7,6 +7,7 @@ object SizeTokens {
     val minTouchTarget: Dp = 48.dp
     val buttonMinHeight: Dp = 52.dp
     val buttonCompactHeight: Dp = 40.dp
+    val pickerTileHeight: Dp = 72.dp
     val fabSize: Dp = 56.dp
 
     val iconXs: Dp = 16.dp
