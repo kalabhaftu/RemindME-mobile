@@ -21,13 +21,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -64,6 +64,7 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
@@ -86,6 +87,7 @@ fun MainNavigation(
     val backStack = rememberNavBackStack(AuthCheck)
     val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>()
     val motion = RemindMeThemeTokens.motion
+    val ioScope = rememberCoroutineScope()
 
     fun replaceRoot(destination: NavKey) {
         if (backStack.isEmpty()) {
@@ -129,13 +131,13 @@ fun MainNavigation(
                     AuthCache.saveUser(context, user.id, user.email)
                 }
                 OfflineSyncScheduler.runNow(context)
-                withContext(Dispatchers.IO) {
-                    runCatching { PushTokenRegistrar.registerCurrentToken() }
-                }
                 if (backStack.lastOrNull() == AuthCheck || backStack.lastOrNull() == Login) {
                     replaceRoot(Main)
                 }
                 onInitialAuthResolved()
+                ioScope.launch(Dispatchers.IO) {
+                    runCatching { PushTokenRegistrar.registerCurrentToken() }
+                }
             }
             is SessionStatus.NotAuthenticated -> {
                 val online = isDeviceOnline(context)
@@ -202,7 +204,7 @@ fun MainNavigation(
         onBack = { popBack() },
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
-            rememberViewModelStoreNavEntryDecorator()
+            rememberRemindMeViewModelStoreNavEntryDecorator()
         ),
         sceneStrategies = listOf(listDetailStrategy),
         transitionSpec = {

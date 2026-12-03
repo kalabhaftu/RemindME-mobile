@@ -38,6 +38,7 @@ import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.components.RemindMeCard
 import com.remindme.app.ui.designsystem.components.RemindMeIcon
 import com.remindme.app.ui.designsystem.components.RemindMeLoadingIndicator
+import com.remindme.app.ui.designsystem.components.RemindMeOfflineBanner
 import com.remindme.app.ui.designsystem.components.RemindMePrimaryButton
 import com.remindme.app.ui.designsystem.components.RemindMeTextField
 import com.remindme.app.ui.designsystem.components.RemindMeTonalButton
@@ -46,6 +47,7 @@ import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
 import com.remindme.app.ui.designsystem.tokens.ShapeTokens
 import com.remindme.app.ui.designsystem.tokens.SizeTokens
 import com.remindme.app.ui.designsystem.tokens.SpacingTokens
+import com.remindme.app.ui.preferences.LocalIsOffline
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,6 +64,7 @@ fun MagicLinkScreen(
         if (uiState.isAuthenticated) onNavigateHome()
     }
 
+    val isOffline = LocalIsOffline.current
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -76,11 +79,17 @@ fun MagicLinkScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.screenHorizontal, vertical = SpacingTokens.xxl),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
         ) {
+            RemindMeOfflineBanner(visible = isOffline)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = spacing.screenHorizontal, vertical = SpacingTokens.xxl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
             AdaptiveCenteredContainer(maxWidth = SizeTokens.maxFormWidth) {
                 RemindMeCard(
                     modifier = Modifier.fillMaxWidth(),
@@ -101,6 +110,7 @@ fun MagicLinkScreen(
                     }
                 }
             }
+        }
         }
     }
 }

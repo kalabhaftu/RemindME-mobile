@@ -31,6 +31,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -106,6 +108,8 @@ fun RemindMePasswordField(
     onKeyboardAction: KeyboardActionHandler? = null
 ) {
     val state = rememberTextFieldState(initialText = value)
+    val latestValue by rememberUpdatedState(value)
+    val latestOnValueChange by rememberUpdatedState(onValueChange)
     LaunchedEffect(value) {
         if (state.text.toString() != value) {
             state.setTextAndPlaceCursorAtEnd(value)
@@ -114,7 +118,7 @@ fun RemindMePasswordField(
     LaunchedEffect(state) {
         snapshotFlow { state.text.toString() }
             .collect { current ->
-                if (current != value) onValueChange(current)
+                if (current != latestValue) latestOnValueChange(current)
             }
     }
 

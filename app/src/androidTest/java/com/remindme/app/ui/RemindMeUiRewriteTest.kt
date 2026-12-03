@@ -1,5 +1,6 @@
 package com.remindme.app.ui
 
+import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -7,7 +8,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -19,18 +22,27 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
 import com.remindme.app.R
-import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.components.NotificationPrefsEditor
 import com.remindme.app.ui.designsystem.components.RemindMeOfflineBanner
+import com.remindme.app.ui.designsystem.components.RemindMePasswordField
 import com.remindme.app.ui.designsystem.components.RemindMePickerTile
 import com.remindme.app.ui.designsystem.components.RemindMePrimaryButton
 import com.remindme.app.ui.designsystem.theme.RemindMeTheme
 import com.remindme.app.ui.designsystem.theme.buildCustomColorScheme
+import com.remindme.app.ui.designsystem.tokens.AppIcons
+import com.remindme.app.ui.navigation.rememberRemindMeViewModelStoreNavEntryDecorator
 import com.remindme.app.ui.preferences.AppearancePreferences
 import com.remindme.app.ui.preferences.ChannelPref
 import com.remindme.app.ui.preferences.ContentDensity
@@ -38,6 +50,8 @@ import com.remindme.app.ui.preferences.CuratedAccentSeeds
 import com.remindme.app.ui.preferences.MotionPreference
 import com.remindme.app.ui.preferences.ThemeMode
 import com.remindme.app.ui.screens.settings.AppearanceSettingsScreen
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -148,4 +162,80 @@ class RemindMeUiRewriteTest {
         composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.appearance_mode_amoled))
             .assertIsDisplayed()
     }
+
+    @Test
+    fun navDisplayWithRemindMeDecorator_instantiatesAndroidViewModelsAcrossRouteSwitches() {
+        var resolvedRouteAApp: Application? = null
+        var resolvedRouteBApp: Application? = null
+
+        composeTestRule.setContent {
+            val backStack = remember { mutableStateListOf<TestRoute>(TestRoute.First) }
+            RemindMeTheme(preferences = AppearancePreferences(useDynamicColor = false)) {
+                NavDisplay(
+                    backStack = backStack,
+                    onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
+                    entryDecorators = listOf(
+                        rememberSaveableStateHolderNavEntryDecorator(),
+                        rememberRemindMeViewModelStoreNavEntryDecorator()
+                    ),
+                    entryProvider = entryProvider {
+                        entry<TestRoute.First> {
+                            val vm: NavTestAndroidViewModel = viewModel()
+                            resolvedRouteAApp = vm.getApplication()
+                            Button(onClick = { backStack.add(TestRoute.Second) }) {
+                                Text(text = "GoToSecond")
+                            }
+                        }
+                        entry<TestRoute.Second> {
+                            val vm: NavTestSecondAndroidViewModel = viewModel()
+                            resolvedRouteBApp = vm.getApplication()
+                            Text(text = "SecondScreenLoaded")
+                        }
+                    }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("GoToSecond").assertIsDisplayed()
+        assertSame(composeTestRule.activity.application, resolvedRouteAApp)
+
+        composeTestRule.onNodeWithText("GoToSecond").performClick()
+        composeTestRule.onNodeWithText("SecondScreenLoaded").assertIsDisplayed()
+        assertSame(composeTestRule.activity.application, resolvedRouteBApp)
+    }
+
+    @Test
+    fun remindMePasswordField_allowsClearingTextBackToEmpty() {
+        var observedPassword by mutableStateOf("")
+
+        composeTestRule.setContent {
+            RemindMeTheme(preferences = AppearancePreferences(useDynamicColor = false)) {
+                RemindMePasswordField(
+                    value = observedPassword,
+                    onValueChange = { observedPassword = it },
+                    label = "PasswordField"
+                )
+            }
+        }
+
+        val fieldNode = composeTestRule.onNodeWithText("PasswordField")
+        fieldNode.performTextInput("secret123")
+        composeTestRule.runOnIdle {
+            assertEquals("secret123", observedPassword)
+        }
+
+        fieldNode.performTextReplacement("")
+        composeTestRule.runOnIdle {
+            assertEquals("", observedPassword)
+        }
+    }
+
+    private sealed interface TestRoute {
+        data object First : TestRoute
+        data object Second : TestRoute
+    }
+
+    class NavTestAndroidViewModel(app: Application) : AndroidViewModel(app)
+
+    class NavTestSecondAndroidViewModel(app: Application) : AndroidViewModel(app)
 }

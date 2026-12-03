@@ -13,11 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.verticalScroll
@@ -47,11 +45,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.remindme.app.R
 import com.remindme.app.ui.adaptive.AdaptiveCenteredContainer
-import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.components.GoogleLogoMark
 import com.remindme.app.ui.designsystem.components.RemindMeCard
 import com.remindme.app.ui.designsystem.components.RemindMeIcon
 import com.remindme.app.ui.designsystem.components.RemindMeIconButton
+import com.remindme.app.ui.designsystem.components.RemindMeOfflineBanner
 import com.remindme.app.ui.designsystem.components.RemindMeOutlinedButton
 import com.remindme.app.ui.designsystem.components.RemindMePasswordField
 import com.remindme.app.ui.designsystem.components.RemindMePrimaryButton
@@ -59,9 +57,11 @@ import com.remindme.app.ui.designsystem.components.RemindMeTextButton
 import com.remindme.app.ui.designsystem.components.RemindMeTextField
 import com.remindme.app.ui.designsystem.components.RemindMeTonalButton
 import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
+import com.remindme.app.ui.designsystem.tokens.AppIcons
 import com.remindme.app.ui.designsystem.tokens.ShapeTokens
 import com.remindme.app.ui.designsystem.tokens.SizeTokens
 import com.remindme.app.ui.designsystem.tokens.SpacingTokens
+import com.remindme.app.ui.preferences.LocalIsOffline
 
 @Composable
 fun LoginScreen(
@@ -83,6 +83,7 @@ fun LoginScreen(
         viewModel.navigateHome.collect { onNavigateHome() }
     }
 
+    val isOffline = LocalIsOffline.current
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
@@ -90,13 +91,18 @@ fun LoginScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .safeDrawingPadding()
                 .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.screenHorizontal, vertical = SpacingTokens.xxl),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
         ) {
+            RemindMeOfflineBanner(visible = isOffline)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = spacing.screenHorizontal, vertical = SpacingTokens.xxl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
             AdaptiveCenteredContainer(maxWidth = SizeTokens.maxFormWidth) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -215,7 +221,11 @@ fun LoginScreen(
                                 }
                             )
 
-                            AnimatedVisibility(visible = uiState.error != null) {
+                            AnimatedVisibility(
+                                visible = uiState.error != null,
+                                enter = motion.expandContent(),
+                                exit = motion.collapseContent()
+                            ) {
                                 uiState.error?.let { err ->
                                     AuthFeedbackBanner(
                                         text = err,
@@ -225,7 +235,11 @@ fun LoginScreen(
                                 }
                             }
 
-                            AnimatedVisibility(visible = uiState.message != null) {
+                            AnimatedVisibility(
+                                visible = uiState.message != null,
+                                enter = motion.expandContent(),
+                                exit = motion.collapseContent()
+                            ) {
                                 uiState.message?.let { msg ->
                                     AuthFeedbackBanner(
                                         text = msg,
@@ -320,6 +334,7 @@ fun LoginScreen(
                 }
             }
         }
+        }
     }
 
     if (uiState.showGoogleConflictDialog) {
@@ -338,7 +353,7 @@ fun LoginScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
+                RemindMeTextButton(onClick = {
                     viewModel.dismissConflictDialog()
                     viewModel.googleSignIn(context)
                 }) {
@@ -346,7 +361,7 @@ fun LoginScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = viewModel::dismissConflictDialog) {
+                RemindMeTextButton(onClick = viewModel::dismissConflictDialog) {
                     Text(text = stringResource(R.string.auth_set_password_cta))
                 }
             }
@@ -397,7 +412,7 @@ fun LoginScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                RemindMeTextButton(onClick = {
                     if (newPassword == confirmPassword && newPassword.length >= 8) {
                         viewModel.savePassword(newPassword)
                     } else {
@@ -408,7 +423,7 @@ fun LoginScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = viewModel::dismissSetPasswordDialog) {
+                RemindMeTextButton(onClick = viewModel::dismissSetPasswordDialog) {
                     Text(text = stringResource(R.string.action_cancel))
                 }
             }
@@ -450,10 +465,7 @@ private fun AuthFeedbackBanner(
             }
             if (onResendVerification != null) {
                 Spacer(modifier = Modifier.height(SpacingTokens.xs))
-                TextButton(
-                    onClick = onResendVerification,
-                    contentPadding = PaddingValues(horizontal = SpacingTokens.xs, vertical = SpacingTokens.xxs)
-                ) {
+                RemindMeTextButton(onClick = onResendVerification) {
                     Text(
                         text = stringResource(R.string.auth_resend_verification),
                         color = content
