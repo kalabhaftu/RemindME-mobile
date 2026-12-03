@@ -19,3 +19,4 @@ key.properties
 *.keystore
 *.md
 *.log
+app/google-services.json
