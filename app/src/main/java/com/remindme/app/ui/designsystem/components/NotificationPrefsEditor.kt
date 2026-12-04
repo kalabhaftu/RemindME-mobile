@@ -5,8 +5,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -112,14 +114,18 @@ private fun ChannelPreferenceCard(
                     verticalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
                     ) {
                         RemindMePickerTile(
                             label = stringResource(R.string.notif_when_label),
                             value = localizedLeadTimeShort(pref.leadTime, pref.customTime),
                             onClick = { showLeadSheet = true },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
                         )
 
                         if (pref.leadTime != "at_time" && pref.leadTime != "custom") {
@@ -127,7 +133,9 @@ private fun ChannelPreferenceCard(
                                 label = stringResource(R.string.notif_advance_label),
                                 value = localizedOffsetLabel(pref.offsetDays),
                                 onClick = { showOffsetSheet = true },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
                             )
                         }
                     }

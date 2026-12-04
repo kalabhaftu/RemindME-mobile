@@ -51,7 +51,7 @@ object LogoResolver {
         runCatching {
             val encodedQuery = URLEncoder.encode(trimmedQuery, Charsets.UTF_8.name()).replace("+", "%20")
             val encodedClientId = URLEncoder.encode(clientId, Charsets.UTF_8.name())
-            val connection = (URL("https://api.brandfetch.io/v2/search/$encodedQuery?c=$encodedClientId&limit=5")
+            val connection = (URL("https://api.brandfetch.io/v2/search/$encodedQuery?c=$encodedClientId")
                 .openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 5_000

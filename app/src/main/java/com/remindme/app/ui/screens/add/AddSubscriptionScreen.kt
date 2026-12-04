@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -256,7 +255,9 @@ fun AddSubscriptionScreen(
                         )
                     } else {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(SizeTokens.pickerTileHeight),
                             horizontalArrangement = Arrangement.spacedBy(SpacingTokens.md),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -267,7 +268,7 @@ fun AddSubscriptionScreen(
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 modifier = Modifier
                                     .weight(1.6f)
-                                    .heightIn(min = SizeTokens.pickerTileHeight)
+                                    .height(SizeTokens.pickerTileHeight)
                             )
                             RemindMePickerTile(
                                 label = stringResource(R.string.field_currency),
@@ -275,7 +276,7 @@ fun AddSubscriptionScreen(
                                 onClick = { showCurrencyPicker = true },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = SizeTokens.pickerTileHeight)
+                                    .height(SizeTokens.pickerTileHeight)
                             )
                         }
                     }

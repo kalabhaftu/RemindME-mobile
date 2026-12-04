@@ -332,6 +332,7 @@ private fun DashboardStatCard(
         ) {
             Text(
                 text = count.toString(),
+                modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.headlineMedium.tabularNumbers(),
                 fontWeight = FontWeight.Bold,
                 color = contentColor,
@@ -340,6 +341,7 @@ private fun DashboardStatCard(
             Spacer(modifier = Modifier.height(SpacingTokens.xxs))
             Text(
                 text = label,
+                modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.labelMedium,
                 color = contentColor.copy(alpha = 0.85f),
                 maxLines = 2,

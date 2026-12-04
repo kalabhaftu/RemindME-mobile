@@ -179,7 +179,12 @@ class AddSubscriptionViewModel(application: Application) : AndroidViewModel(appl
     }
 
     fun selectLogo(result: BrandSearchResult) {
-        val candidates = LogoResolver.fallbackUrls(result.domain)
+        val candidates = buildList {
+            result.iconUrl
+                .takeIf { it.startsWith("https://cdn.brandfetch.io/") }
+                ?.let(::add)
+            addAll(LogoResolver.fallbackUrls(result.domain))
+        }.distinct()
         _uiState.update {
             it.copy(
                 logoUrl = candidates.firstOrNull(),

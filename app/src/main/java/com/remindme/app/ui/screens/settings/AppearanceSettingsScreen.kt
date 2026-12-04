@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.core.graphics.ColorUtils
 import androidx.compose.ui.text.style.TextOverflow
 import com.remindme.app.R
@@ -230,9 +231,6 @@ fun AppearanceSettingsScreen(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm)
                                     ) {
-                                        if (rowPresets.size == 1) {
-                                            Spacer(modifier = Modifier.weight(0.5f))
-                                        }
                                         rowPresets.forEach { (preset, label) ->
                                             val isSelected = !preferences.useDynamicColor &&
                                                 preferences.colorPalette == preset
@@ -248,7 +246,7 @@ fun AppearanceSettingsScreen(
                                             )
                                         }
                                         if (rowPresets.size == 1) {
-                                            Spacer(modifier = Modifier.weight(0.5f))
+                                            Spacer(modifier = Modifier.weight(1f))
                                         }
                                     }
                                 }
@@ -546,28 +544,31 @@ private fun ChoiceChipCard(
                 this.selected = selected
             }
     ) {
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = SizeTokens.minTouchTarget)
                 .padding(horizontal = SpacingTokens.md, vertical = SpacingTokens.md),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            contentAlignment = Alignment.Center
         ) {
             if (selected) {
                 RemindMeIcon(
                     iconRes = AppIcons.Check,
                     contentDescription = null,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = SpacingTokens.xs),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     size = SizeTokens.iconXs
                 )
-                Spacer(modifier = Modifier.width(SpacingTokens.xs))
             }
             Text(
                 text = label,
+                modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
             )
         }
     }
