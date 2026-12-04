@@ -46,6 +46,7 @@ import com.remindme.app.ui.designsystem.components.RemindMeDateTile
 import com.remindme.app.ui.designsystem.components.RemindMeDateTimePickerDialog
 import com.remindme.app.ui.designsystem.components.RemindMeErrorSnackbarHost
 import com.remindme.app.ui.designsystem.components.RemindMeLoadingIndicator
+import com.remindme.app.ui.designsystem.components.RemindMeOutlinedValueField
 import com.remindme.app.ui.designsystem.components.RemindMePickerTile
 import com.remindme.app.ui.designsystem.components.RemindMePrimaryButton
 import com.remindme.app.ui.designsystem.components.RemindMeTextField
@@ -240,10 +241,10 @@ fun AddSubscriptionScreen(
 
                     val stackAmountCurrency = LocalDensity.current.fontScale >= 1.4f
                     if (stackAmountCurrency) {
-                        RemindMeTextField(
+                        RemindMeOutlinedValueField(
+                            label = stringResource(R.string.field_amount),
                             value = uiState.amount,
                             onValueChange = viewModel::updateAmount,
-                            label = stringResource(R.string.field_amount),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -261,14 +262,12 @@ fun AddSubscriptionScreen(
                             horizontalArrangement = Arrangement.spacedBy(SpacingTokens.md),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            RemindMeTextField(
+                            RemindMeOutlinedValueField(
+                                label = stringResource(R.string.field_amount),
                                 value = uiState.amount,
                                 onValueChange = viewModel::updateAmount,
-                                label = stringResource(R.string.field_amount),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                modifier = Modifier
-                                    .weight(1.6f)
-                                    .height(SizeTokens.pickerTileHeight)
+                                modifier = Modifier.weight(1.6f)
                             )
                             RemindMePickerTile(
                                 label = stringResource(R.string.field_currency),
