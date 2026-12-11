@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicLong
 
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -80,6 +81,7 @@ class PeopleViewModel(application: Application) : AndroidViewModel(application) 
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private var realtimeChannel: RealtimeChannel? = null
+    private val fetchGeneration = AtomicLong()
 
     init {
         fetchPeople()
@@ -119,6 +121,7 @@ class PeopleViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun fetchPeople(showLoading: Boolean = true) {
+        val requestGeneration = fetchGeneration.incrementAndGet()
         viewModelScope.launch {
             if (showLoading) {
                 _uiState.update { it.copy(isLoading = true, error = null) }
@@ -128,11 +131,14 @@ class PeopleViewModel(application: Application) : AndroidViewModel(application) 
             }
             try {
                 val all = repository.getReminders()
+                if (requestGeneration != fetchGeneration.get()) return@launch
                 val people = all.filter { it.category == CategoryType.PERSON }
                 _allPeople.value = people
                 _uiState.update { it.copy(isLoading = false) }
             } catch (e: Exception) {
-                _uiState.update { it.copy(isLoading = false, error = "Failed to load people") }
+                if (requestGeneration == fetchGeneration.get()) {
+                    _uiState.update { it.copy(isLoading = false, error = "Failed to load people") }
+                }
             }
         }
     }

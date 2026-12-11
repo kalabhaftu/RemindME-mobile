@@ -45,6 +45,7 @@ import com.remindme.app.ui.designsystem.components.RemindMeOfflineBanner
 import com.remindme.app.ui.designsystem.components.RemindMePasswordField
 import com.remindme.app.ui.designsystem.components.RemindMePickerTile
 import com.remindme.app.ui.designsystem.components.RemindMePrimaryButton
+import com.remindme.app.ui.designsystem.components.RemindMeDateTimePickerDialog
 import com.remindme.app.ui.designsystem.theme.RemindMeTheme
 import com.remindme.app.ui.designsystem.theme.buildCustomColorScheme
 import com.remindme.app.ui.designsystem.tokens.AppIcons
@@ -62,6 +63,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.time.LocalDateTime
 
 /** Instrumented UI, theming, accessibility, font-scale, and RTL tests. */
 class RemindMeUiRewriteTest {
@@ -152,6 +154,33 @@ class RemindMeUiRewriteTest {
         composeTestRule.onAllNodesWithText(whenText).onFirst().performClick()
         composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.notif_when_dialog_title))
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun personDatePickerCommitsSelectedDayAfterChangingBirthYear() {
+        var selectedDate by mutableStateOf<LocalDateTime?>(null)
+        var dismissed by mutableStateOf(false)
+
+        composeTestRule.setContent {
+            RemindMeTheme(preferences = AppearancePreferences(useDynamicColor = false)) {
+                RemindMeDateTimePickerDialog(
+                    initialDate = LocalDateTime.of(2008, 12, 18, 12, 0),
+                    onDismissRequest = { dismissed = true },
+                    onDateTimeSelected = { selectedDate = it },
+                    dateOnly = true
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("2008").performClick()
+        composeTestRule.onNodeWithText("2009").performClick()
+        composeTestRule.onNodeWithText("19").performClick()
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.action_confirm)).performClick()
+
+        composeTestRule.runOnIdle {
+            assertEquals(LocalDateTime.of(2009, 12, 19, 12, 0), selectedDate)
+            assertTrue(!dismissed)
+        }
     }
 
     @Test

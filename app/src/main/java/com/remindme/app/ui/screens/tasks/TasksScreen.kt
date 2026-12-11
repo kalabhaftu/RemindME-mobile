@@ -54,6 +54,7 @@ import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
 import com.remindme.app.ui.designsystem.theme.tabularNumbers
 import com.remindme.app.ui.designsystem.tokens.SizeTokens
 import com.remindme.app.ui.designsystem.tokens.SpacingTokens
+import com.remindme.app.ui.lifecycle.RefreshOnReturnEffect
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -70,6 +71,8 @@ fun TasksScreen(
     val haptic = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
     val retryLabel = stringResource(R.string.action_retry)
+
+    RefreshOnReturnEffect { viewModel.fetchTasks(showLoading = false) }
 
     LaunchedEffect(uiState.error) {
         val err = uiState.error ?: return@LaunchedEffect

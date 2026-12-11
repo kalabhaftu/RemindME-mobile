@@ -48,21 +48,16 @@ object OccurrenceCalculator {
                     val bdStr = item.person?.birthdate?.trim()
                     if (!bdStr.isNullOrEmpty()) {
                         val bd = LocalDate.parse(bdStr)
-                        var curr = LocalDate.of(startDate.year, bd.monthValue, bd.dayOfMonth)
-
+                        var year = startDate.year
+                        var curr = annualDate(year, bd.monthValue, bd.dayOfMonth)
                         if (curr.isBefore(startDate)) {
-                            curr = curr.plusYears(1)
+                            year += 1
+                            curr = annualDate(year, bd.monthValue, bd.dayOfMonth)
                         }
-
                         while (!curr.isAfter(endDate)) {
-                            var occurrenceDate = curr
-                            if (bd.monthValue == 2 && bd.dayOfMonth == 29 && !isLeapYear(occurrenceDate.year)) {
-                                occurrenceDate = LocalDate.of(occurrenceDate.year, 2, 28)
-                            }
-                            if (!occurrenceDate.isBefore(startDate) && !occurrenceDate.isAfter(endDate)) {
-                                currentDates.add(occurrenceDate)
-                            }
-                            curr = curr.plusYears(1)
+                            if (!curr.isBefore(startDate)) currentDates.add(curr)
+                            year += 1
+                            curr = annualDate(year, bd.monthValue, bd.dayOfMonth)
                         }
                     }
                 }
@@ -97,13 +92,16 @@ object OccurrenceCalculator {
                     val hdStr = item.holiday?.holidayDate?.trim()
                     if (!hdStr.isNullOrEmpty()) {
                         val hd = LocalDate.parse(hdStr)
-                        var curr = LocalDate.of(startDate.year, hd.monthValue, hd.dayOfMonth)
+                        var year = startDate.year
+                        var curr = annualDate(year, hd.monthValue, hd.dayOfMonth)
                         if (curr.isBefore(startDate)) {
-                            curr = curr.plusYears(1)
+                            year += 1
+                            curr = annualDate(year, hd.monthValue, hd.dayOfMonth)
                         }
                         while (!curr.isAfter(endDate)) {
                             if (!curr.isBefore(startDate)) currentDates.add(curr)
-                            curr = curr.plusYears(1)
+                            year += 1
+                            curr = annualDate(year, hd.monthValue, hd.dayOfMonth)
                         }
                     }
                 }
@@ -173,4 +171,8 @@ object OccurrenceCalculator {
 
         return occurrences.sortedBy { it.date }
     }
+
+    private fun annualDate(year: Int, month: Int, day: Int): LocalDate =
+        if (month == 2 && day == 29 && !isLeapYear(year)) LocalDate.of(year, 2, 28)
+        else LocalDate.of(year, month, day)
 }

@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.util.concurrent.atomic.AtomicLong
 
 data class DashboardUiState(
     val reminders: List<ReminderItem> = emptyList(),
@@ -34,6 +35,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     private val repository = OfflineReminderRepository(ReminderRepository(SupabaseManager.client, application.applicationContext), application.applicationContext)
     private val _uiState = MutableStateFlow(DashboardUiState())
     val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
+    private val fetchGeneration = AtomicLong()
 
     private var realtimeChannel: RealtimeChannel? = null
 
@@ -47,7 +49,8 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
             realtimeChannel = SupabaseManager.client.channel("mobile_dashboard")
             val tables = listOf(
                 "reminder_items", "person_details", "subscription_details",
-                "task_details", "holiday_details", "escalation_state"
+                "task_details", "holiday_details", "recurrence_rules",
+                "notification_preferences", "escalation_state"
             )
             
             tables.forEach { table ->
@@ -71,15 +74,16 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun fetchReminders(showLoading: Boolean = true) {
+        val requestGeneration = fetchGeneration.incrementAndGet()
         viewModelScope.launch {
             if (showLoading) {
                 _uiState.update { it.copy(isLoading = true, error = null) }
             }
             val cached = repository.cachedSnapshot()
-            if (cached.isNotEmpty() && _uiState.value.reminders.isEmpty()) {
+            if (requestGeneration == fetchGeneration.get() && cached.isNotEmpty() && _uiState.value.reminders.isEmpty()) {
                 val today = LocalDate.now()
                 val startPeriod = _uiState.value.currentMonth
-                val endPeriod = _uiState.value.currentMonth.plusMonths(1).minusDays(1)
+                val endPeriod = com.remindme.app.utils.DashboardOccurrenceRange.endDate(startPeriod, today)
                 _uiState.update {
                     it.copy(
                         reminders = cached,
@@ -89,9 +93,10 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
             }
             try {
                 val parsed = repository.getReminders()
+                if (requestGeneration != fetchGeneration.get()) return@launch
                 val today = LocalDate.now()
                 val startPeriod = _uiState.value.currentMonth
-                val endPeriod = _uiState.value.currentMonth.plusMonths(1).minusDays(1)
+                val endPeriod = com.remindme.app.utils.DashboardOccurrenceRange.endDate(startPeriod, today)
                 val occurrences = OccurrenceCalculator.generateOccurrences(parsed, startPeriod, endPeriod, today)
 
                 val notificationScheduler = com.remindme.app.services.NotificationSchedulingService(getApplication())
@@ -105,8 +110,10 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
                     )
                 }
             } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(isLoading = false, error = "Failed to load reminders")
+                if (requestGeneration == fetchGeneration.get()) {
+                    _uiState.update {
+                        it.copy(isLoading = false, error = "Failed to load reminders")
+                    }
                 }
             }
         }

@@ -63,4 +63,72 @@ class ComputedFieldsAndOccurrenceTest {
         assertEquals(OccurrenceStatus.MISSED_PAST, taskOcc.status)
         assertEquals(OccurrenceStatus.UPCOMING, personOcc.status)
     }
+
+    @Test
+    fun dashboardRangeIncludesUpcomingDatesAcrossMonthBoundary() {
+        val today = LocalDate.of(2026, 12, 28)
+        val startDate = LocalDate.of(2026, 12, 1)
+        val endDate = DashboardOccurrenceRange.endDate(startDate, today)
+        val reportedDecemberTask = ReminderItem(
+            id = "december-18-task",
+            userId = "user-1",
+            category = CategoryType.TASK,
+            name = "December 18 reminder",
+            createdAt = LocalDateTime.of(2026, 1, 1, 9, 0),
+            updatedAt = LocalDateTime.of(2026, 1, 1, 9, 0),
+            taskDetails = TaskDetails(dueAt = "2026-12-18T09:00:00Z")
+        )
+        val task = ReminderItem(
+            id = "new-year-task",
+            userId = "user-1",
+            category = CategoryType.TASK,
+            name = "January reminder",
+            createdAt = LocalDateTime.of(2026, 1, 1, 9, 0),
+            updatedAt = LocalDateTime.of(2026, 1, 1, 9, 0),
+            taskDetails = TaskDetails(dueAt = "2027-01-03T09:00:00Z")
+        )
+
+        val occurrences = OccurrenceCalculator.generateOccurrences(
+            items = listOf(reportedDecemberTask, task),
+            startDate = startDate,
+            endDate = endDate,
+            today = today
+        )
+
+        assertEquals(LocalDate.of(2027, 1, 27), endDate)
+        assertEquals(
+            listOf(LocalDate.of(2026, 12, 18), LocalDate.of(2027, 1, 3)),
+            occurrences.map { it.date }
+        )
+    }
+
+    @Test
+    fun leapDayBirthdaysStayValidAndReturnOnLeapYears() {
+        val birthday = ReminderItem(
+            id = "leap-birthday",
+            userId = "user-1",
+            category = CategoryType.PERSON,
+            name = "Leap birthday",
+            createdAt = LocalDateTime.of(2020, 1, 1, 9, 0),
+            updatedAt = LocalDateTime.of(2020, 1, 1, 9, 0),
+            personDetails = PersonDetails(birthdate = "2000-02-29")
+        )
+
+        val occurrences = OccurrenceCalculator.generateOccurrences(
+            items = listOf(birthday),
+            startDate = LocalDate.of(2025, 2, 1),
+            endDate = LocalDate.of(2028, 3, 1),
+            today = LocalDate.of(2025, 1, 1)
+        )
+
+        assertEquals(
+            listOf(
+                LocalDate.of(2025, 2, 28),
+                LocalDate.of(2026, 2, 28),
+                LocalDate.of(2027, 2, 28),
+                LocalDate.of(2028, 2, 29)
+            ),
+            occurrences.map { it.date }
+        )
+    }
 }

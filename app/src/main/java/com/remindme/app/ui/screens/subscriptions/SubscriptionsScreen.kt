@@ -47,6 +47,7 @@ import com.remindme.app.ui.designsystem.components.RemindMeSwipeToDeleteItem
 import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
 import com.remindme.app.ui.designsystem.tokens.SizeTokens
 import com.remindme.app.ui.designsystem.tokens.SpacingTokens
+import com.remindme.app.ui.lifecycle.RefreshOnReturnEffect
 import com.remindme.app.ui.designsystem.tokens.localizedCycleLabel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -63,6 +64,8 @@ fun SubscriptionsScreen(
     val spacing = RemindMeThemeTokens.spacing
     val snackbarHostState = remember { SnackbarHostState() }
     val retryLabel = stringResource(R.string.action_retry)
+
+    RefreshOnReturnEffect { viewModel.fetchSubscriptions(showLoading = false) }
 
     LaunchedEffect(uiState.error) {
         val err = uiState.error ?: return@LaunchedEffect

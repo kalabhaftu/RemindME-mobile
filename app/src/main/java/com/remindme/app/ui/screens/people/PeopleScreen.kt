@@ -56,6 +56,7 @@ import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
 import com.remindme.app.ui.designsystem.theme.tabularNumbers
 import com.remindme.app.ui.designsystem.tokens.SizeTokens
 import com.remindme.app.ui.designsystem.tokens.SpacingTokens
+import com.remindme.app.ui.lifecycle.RefreshOnReturnEffect
 import com.remindme.app.utils.ComputedFields
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -71,6 +72,8 @@ fun PeopleScreen(
     val spacing = RemindMeThemeTokens.spacing
     val snackbarHostState = remember { SnackbarHostState() }
     val retryLabel = stringResource(R.string.action_retry)
+
+    RefreshOnReturnEffect { viewModel.fetchPeople(showLoading = false) }
 
     LaunchedEffect(uiState.error) {
         val err = uiState.error ?: return@LaunchedEffect

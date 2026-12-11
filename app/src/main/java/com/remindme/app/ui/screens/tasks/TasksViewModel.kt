@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import java.time.temporal.ChronoUnit
+import java.util.concurrent.atomic.AtomicLong
 
 data class TasksUiState(
     val isLoading: Boolean = true,
@@ -52,6 +53,7 @@ class TasksViewModel(application: Application) : AndroidViewModel(application) {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private var realtimeChannel: RealtimeChannel? = null
+    private val fetchGeneration = AtomicLong()
 
     init {
         fetchTasks()
@@ -84,6 +86,7 @@ class TasksViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun fetchTasks(showLoading: Boolean = true) {
+        val requestGeneration = fetchGeneration.incrementAndGet()
         viewModelScope.launch {
             if (showLoading) {
                 _uiState.update { it.copy(isLoading = true, error = null) }
@@ -93,11 +96,14 @@ class TasksViewModel(application: Application) : AndroidViewModel(application) {
             }
             try {
                 val all = repository.getReminders()
+                if (requestGeneration != fetchGeneration.get()) return@launch
                 val tasks = all.filter { it.category == CategoryType.TASK }
                 _allTasks.value = tasks
                 _uiState.update { it.copy(isLoading = false) }
             } catch (e: Exception) {
-                _uiState.update { it.copy(isLoading = false, error = "Failed to load tasks") }
+                if (requestGeneration == fetchGeneration.get()) {
+                    _uiState.update { it.copy(isLoading = false, error = "Failed to load tasks") }
+                }
             }
         }
     }

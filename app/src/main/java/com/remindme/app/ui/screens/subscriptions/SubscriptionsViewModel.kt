@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import java.time.temporal.ChronoUnit
+import java.util.concurrent.atomic.AtomicLong
 
 data class SubscriptionsUiState(
     val isLoading: Boolean = true,
@@ -56,6 +57,7 @@ class SubscriptionsViewModel(application: Application) : AndroidViewModel(applic
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private var realtimeChannel: RealtimeChannel? = null
+    private val fetchGeneration = AtomicLong()
 
     init {
         fetchSubscriptions()
@@ -88,6 +90,7 @@ class SubscriptionsViewModel(application: Application) : AndroidViewModel(applic
     }
 
     fun fetchSubscriptions(showLoading: Boolean = true) {
+        val requestGeneration = fetchGeneration.incrementAndGet()
         viewModelScope.launch {
             if (showLoading) {
                 _uiState.update { it.copy(isLoading = true, error = null) }
@@ -97,11 +100,14 @@ class SubscriptionsViewModel(application: Application) : AndroidViewModel(applic
             }
             try {
                 val all = repository.getReminders()
+                if (requestGeneration != fetchGeneration.get()) return@launch
                 val subscriptions = all.filter { it.category == CategoryType.SUBSCRIPTION }
                 _allSubscriptions.value = subscriptions
                 _uiState.update { it.copy(isLoading = false) }
             } catch (e: Exception) {
-                _uiState.update { it.copy(isLoading = false, error = "Failed to load subscriptions") }
+                if (requestGeneration == fetchGeneration.get()) {
+                    _uiState.update { it.copy(isLoading = false, error = "Failed to load subscriptions") }
+                }
             }
         }
     }
