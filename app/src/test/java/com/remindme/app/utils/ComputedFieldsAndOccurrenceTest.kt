@@ -6,6 +6,7 @@ import com.remindme.app.domain.models.PersonDetails
 import com.remindme.app.domain.models.ReminderItem
 import com.remindme.app.domain.models.TaskDetails
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -100,6 +101,29 @@ class ComputedFieldsAndOccurrenceTest {
             listOf(LocalDate.of(2026, 12, 18), LocalDate.of(2027, 1, 3)),
             occurrences.map { it.date }
         )
+    }
+
+    @Test
+    fun dashboardRangeIncludesDecember18WithinTheUpcomingWeek() {
+        val today = LocalDate.of(2026, 12, 11)
+        val reminder = ReminderItem(
+            id = "december-18-task",
+            userId = "user-1",
+            category = CategoryType.TASK,
+            name = "December 18 reminder",
+            createdAt = LocalDateTime.of(2026, 1, 1, 9, 0),
+            updatedAt = LocalDateTime.of(2026, 1, 1, 9, 0),
+            taskDetails = TaskDetails(dueAt = "2026-12-18T09:00:00Z")
+        )
+
+        val occurrences = OccurrenceCalculator.generateOccurrences(
+            items = listOf(reminder),
+            startDate = LocalDate.of(2026, 12, 1),
+            endDate = DashboardOccurrenceRange.endDate(LocalDate.of(2026, 12, 1), today),
+            today = today
+        )
+
+        assertTrue(occurrences.any { it.item.id == "december-18-task" && it.date == LocalDate.of(2026, 12, 18) })
     }
 
     @Test

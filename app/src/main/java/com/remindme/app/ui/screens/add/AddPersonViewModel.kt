@@ -37,25 +37,43 @@ data class AddPersonUiState(
     val existingPersonId: String? = null
 )
 
-class AddPersonViewModel(application: Application) : AndroidViewModel(application) {
+interface AddPersonFormModel {
+    val uiState: StateFlow<AddPersonUiState>
+    fun updateName(name: String)
+    fun updateNotes(notes: String)
+    fun updateBirthdate(date: LocalDateTime?)
+    fun updateGender(gender: String)
+    fun updateRelationship(rel: String)
+    fun updateCustomRelationship(rel: String)
+    fun updateAvatarUrl(url: String?)
+    fun updateNotificationPrefs(prefs: Map<String, ChannelPref>)
+    fun resetForNewPerson(initialName: String? = null, initialNotes: String? = null)
+    fun loadPerson(personId: String)
+    fun savePerson()
+    fun uploadAvatar(bytes: ByteArray, extension: String)
+    fun clearError()
+    fun clearSuccess()
+}
+
+class AddPersonViewModel(application: Application) : AndroidViewModel(application), AddPersonFormModel {
     private val repository = OfflineReminderRepository(ReminderRepository(SupabaseManager.client, application.applicationContext), application.applicationContext)
     private val _uiState = MutableStateFlow(AddPersonUiState())
-    val uiState: StateFlow<AddPersonUiState> = _uiState.asStateFlow()
+    override val uiState: StateFlow<AddPersonUiState> = _uiState.asStateFlow()
 
     init {
         _uiState.update { it.copy(notificationPrefs = NotificationPrefsStore.load(application)) }
     }
 
-    fun updateName(name: String) = _uiState.update { it.copy(name = name) }
-    fun updateNotes(notes: String) = _uiState.update { it.copy(notes = notes) }
-    fun updateBirthdate(date: LocalDateTime?) = _uiState.update { it.copy(birthdate = date) }
-    fun updateGender(gender: String) = _uiState.update { it.copy(gender = gender) }
-    fun updateRelationship(rel: String) = _uiState.update { it.copy(relationship = rel) }
-    fun updateCustomRelationship(rel: String) = _uiState.update { it.copy(customRelationship = rel) }
-    fun updateAvatarUrl(url: String?) = _uiState.update { it.copy(avatarUrl = url) }
-    fun updateNotificationPrefs(prefs: Map<String, ChannelPref>) = _uiState.update { it.copy(notificationPrefs = prefs) }
+    override fun updateName(name: String) = _uiState.update { it.copy(name = name) }
+    override fun updateNotes(notes: String) = _uiState.update { it.copy(notes = notes) }
+    override fun updateBirthdate(date: LocalDateTime?) = _uiState.update { it.copy(birthdate = date) }
+    override fun updateGender(gender: String) = _uiState.update { it.copy(gender = gender) }
+    override fun updateRelationship(rel: String) = _uiState.update { it.copy(relationship = rel) }
+    override fun updateCustomRelationship(rel: String) = _uiState.update { it.copy(customRelationship = rel) }
+    override fun updateAvatarUrl(url: String?) = _uiState.update { it.copy(avatarUrl = url) }
+    override fun updateNotificationPrefs(prefs: Map<String, ChannelPref>) = _uiState.update { it.copy(notificationPrefs = prefs) }
 
-    fun resetForNewPerson(initialName: String? = null, initialNotes: String? = null) {
+    override fun resetForNewPerson(initialName: String?, initialNotes: String?) {
         _uiState.update {
             it.copy(
                 name = initialName.orEmpty(),
@@ -74,11 +92,11 @@ class AddPersonViewModel(application: Application) : AndroidViewModel(applicatio
     }
     
     fun setAvatarUploading(uploading: Boolean) = _uiState.update { it.copy(isUploadingAvatar = uploading) }
-    fun clearError() = _uiState.update { it.copy(error = null) }
-    fun clearSuccess() = _uiState.update { it.copy(isSuccess = false) }
+    override fun clearError() = _uiState.update { it.copy(error = null) }
+    override fun clearSuccess() = _uiState.update { it.copy(isSuccess = false) }
     fun setError(error: String) = _uiState.update { it.copy(error = error) }
 
-    fun loadPerson(personId: String) {
+    override fun loadPerson(personId: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null, isSuccess = false, existingPersonId = personId) }
             try {
@@ -116,7 +134,7 @@ class AddPersonViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    fun savePerson() {
+    override fun savePerson() {
         val currentName = _uiState.value.name
         val currentBirthdate = _uiState.value.birthdate
         if (currentName.isBlank()) {
@@ -194,7 +212,7 @@ class AddPersonViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    fun uploadAvatar(bytes: ByteArray, extension: String) {
+    override fun uploadAvatar(bytes: ByteArray, extension: String) {
         viewModelScope.launch {
             setAvatarUploading(true)
             _uiState.update { it.copy(error = null) }

@@ -32,6 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.time.LocalDate
+import java.util.concurrent.atomic.AtomicLong
 
 @Serializable
 data class InAppNotification(
@@ -58,6 +59,7 @@ class NotificationsViewModel(application: Application) : AndroidViewModel(applic
     private val supabase = SupabaseManager.client
     private val repository = OfflineReminderRepository(ReminderRepository(SupabaseManager.client, application.applicationContext), application.applicationContext)
     private var realtimeChannel: RealtimeChannel? = null
+    private val loadGeneration = AtomicLong()
 
     init {
         loadData()
@@ -91,50 +93,59 @@ class NotificationsViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    fun loadData() = viewModelScope.launch(Dispatchers.IO) {
-        _uiState.update { it.copy(isLoading = true, error = null) }
-        try {
-            val user = supabase.auth.currentUserOrNull()
-            if (user == null) {
+    fun loadData() {
+        val requestGeneration = loadGeneration.incrementAndGet()
+        viewModelScope.launch(Dispatchers.IO) {
+            if (requestGeneration != loadGeneration.get()) return@launch
+            _uiState.update { it.copy(isLoading = true, error = null) }
+            try {
+                val user = supabase.auth.currentUserOrNull()
+                if (user == null) {
+                    val reminders = repository.getReminders()
+                    val today = LocalDate.now()
+                    val end = today.plusDays(30)
+                    val occurrences = OccurrenceCalculator.generateOccurrences(reminders, today, end, today)
+                    if (requestGeneration != loadGeneration.get()) return@launch
+                    _uiState.update {
+                        it.copy(
+                            inAppNotifications = emptyList(),
+                            allOccurrences = occurrences,
+                            isLoading = false
+                        )
+                    }
+                    return@launch
+                }
+
+                val inAppList = supabase.postgrest["in_app_notifications"]
+                    .select {
+                        filter { eq("user_id", user.id) }
+                        order("created_at", Order.DESCENDING)
+                        limit(50)
+                    }
+                    .decodeList<InAppNotification>()
+
                 val reminders = repository.getReminders()
                 val today = LocalDate.now()
                 val end = today.plusDays(30)
                 val occurrences = OccurrenceCalculator.generateOccurrences(reminders, today, end, today)
-                _uiState.update { 
+
+                if (requestGeneration != loadGeneration.get()) return@launch
+
+                val notificationScheduler = com.remindme.app.services.NotificationSchedulingService(getApplication())
+                notificationScheduler.scheduleReminders(reminders)
+
+                _uiState.update {
                     it.copy(
-                        inAppNotifications = emptyList(),
+                        inAppNotifications = inAppList,
                         allOccurrences = occurrences,
                         isLoading = false
-                    ) 
+                    )
                 }
-                return@launch
-            }
-            
-            val inAppList = supabase.postgrest["in_app_notifications"]
-                .select {
-                    filter { eq("user_id", user.id) }
-                    order("created_at", Order.DESCENDING)
-                    limit(50)
+            } catch (e: Exception) {
+                if (requestGeneration == loadGeneration.get()) {
+                    _uiState.update { it.copy(error = "Failed to load notifications", isLoading = false) }
                 }
-                .decodeList<InAppNotification>()
-
-            val reminders = repository.getReminders()
-            val today = LocalDate.now()
-            val end = today.plusDays(30)
-            val occurrences = OccurrenceCalculator.generateOccurrences(reminders, today, end, today)
-
-            val notificationScheduler = com.remindme.app.services.NotificationSchedulingService(getApplication())
-            notificationScheduler.scheduleReminders(reminders)
-
-            _uiState.update { 
-                it.copy(
-                    inAppNotifications = inAppList,
-                    allOccurrences = occurrences,
-                    isLoading = false
-                ) 
             }
-        } catch (e: Exception) {
-            _uiState.update { it.copy(error = "Failed to load notifications", isLoading = false) }
         }
     }
 

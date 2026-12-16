@@ -70,7 +70,7 @@ fun AddPersonScreen(
     personId: String? = null,
     initialName: String? = null,
     initialNotes: String? = null,
-    viewModel: AddPersonViewModel = viewModel(
+    viewModel: AddPersonFormModel = viewModel<AddPersonViewModel>(
         key = personId?.let { "edit-person-$it" }
             ?: "add-person-${initialName.orEmpty()}-${initialNotes.orEmpty()}"
     ),
@@ -301,7 +301,7 @@ fun AddPersonScreen(
         AlertDialog(
             onDismissRequest = {},
             confirmButton = {},
-            title = { Text(text = stringResource(R.string.status_loading_person)) },
+            title = { Text(text = stringResource(R.string.status_please_wait)) },
             text = {
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     RemindMeLoadingIndicator(size = SizeTokens.iconLg)

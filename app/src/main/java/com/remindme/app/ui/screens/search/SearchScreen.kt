@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.remindme.app.ui.lifecycle.RefreshOnReturnEffect
 import com.remindme.app.R
 import com.remindme.app.domain.models.CategoryType
 import com.remindme.app.domain.models.ReminderItem
@@ -65,6 +66,8 @@ fun SearchScreen(
     val spacing = RemindMeThemeTokens.spacing
     val snackbarHostState = remember { SnackbarHostState() }
     val retryLabel = stringResource(R.string.action_retry)
+
+    RefreshOnReturnEffect(viewModel::refresh)
 
     LaunchedEffect(uiState.error) {
         val err = uiState.error ?: return@LaunchedEffect

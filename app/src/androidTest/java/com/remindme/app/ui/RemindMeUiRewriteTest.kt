@@ -57,7 +57,12 @@ import com.remindme.app.ui.preferences.CuratedAccentSeeds
 import com.remindme.app.ui.preferences.MotionPreference
 import com.remindme.app.ui.preferences.ThemeMode
 import com.remindme.app.ui.screens.login.LoginScreen
+import com.remindme.app.ui.screens.add.AddPersonFormModel
+import com.remindme.app.ui.screens.add.AddPersonScreen
+import com.remindme.app.ui.screens.add.AddPersonUiState
 import com.remindme.app.ui.screens.settings.AppearanceSettingsScreen
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -180,6 +185,29 @@ class RemindMeUiRewriteTest {
         composeTestRule.runOnIdle {
             assertEquals(LocalDateTime.of(2009, 12, 19, 12, 0), selectedDate)
             assertTrue(!dismissed)
+        }
+    }
+
+    @Test
+    fun editPersonWaitsForLoadThenDatePickerUpdatesBirthdateDraft() {
+        val model = FakeAddPersonFormModel()
+
+        composeTestRule.setContent {
+            RemindMeTheme(preferences = AppearancePreferences(useDynamicColor = false)) {
+                AddPersonScreen(personId = "person-1", viewModel = model)
+            }
+        }
+
+        composeTestRule.onNodeWithText("Please wait…").assertIsDisplayed()
+        composeTestRule.runOnIdle { model.finishLoading() }
+        composeTestRule.onNodeWithText("May 10, 1990").assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithText("1990").performClick()
+        composeTestRule.onNodeWithText("1991").performClick()
+        composeTestRule.onNodeWithText("11").performClick()
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.action_confirm)).performClick()
+        composeTestRule.onNodeWithText("May 11, 1991").assertIsDisplayed()
+        composeTestRule.runOnIdle {
+            assertEquals(LocalDateTime.of(1991, 5, 11, 12, 0), model.uiState.value.birthdate)
         }
     }
 
@@ -327,4 +355,38 @@ class RemindMeUiRewriteTest {
     class NavTestAndroidViewModel(app: Application) : AndroidViewModel(app)
 
     class NavTestSecondAndroidViewModel(app: Application) : AndroidViewModel(app)
+
+    private class FakeAddPersonFormModel : AddPersonFormModel {
+        private val state = MutableStateFlow(AddPersonUiState(isLoading = true, existingPersonId = "person-1"))
+        override val uiState: StateFlow<AddPersonUiState> = state
+
+        fun finishLoading() {
+            state.value = state.value.copy(
+                name = "Alex",
+                birthdate = LocalDateTime.of(1990, 5, 10, 0, 0),
+                isLoading = false
+            )
+        }
+
+        override fun updateName(name: String) { state.value = state.value.copy(name = name) }
+        override fun updateNotes(notes: String) { state.value = state.value.copy(notes = notes) }
+        override fun updateBirthdate(date: LocalDateTime?) { state.value = state.value.copy(birthdate = date) }
+        override fun updateGender(gender: String) { state.value = state.value.copy(gender = gender) }
+        override fun updateRelationship(rel: String) { state.value = state.value.copy(relationship = rel) }
+        override fun updateCustomRelationship(rel: String) { state.value = state.value.copy(customRelationship = rel) }
+        override fun updateAvatarUrl(url: String?) { state.value = state.value.copy(avatarUrl = url) }
+        override fun updateNotificationPrefs(prefs: Map<String, ChannelPref>) {
+            state.value = state.value.copy(notificationPrefs = prefs)
+        }
+        override fun resetForNewPerson(initialName: String?, initialNotes: String?) {
+            state.value = AddPersonUiState(name = initialName.orEmpty(), notes = initialNotes.orEmpty())
+        }
+        override fun loadPerson(personId: String) {
+            state.value = state.value.copy(isLoading = true, existingPersonId = personId)
+        }
+        override fun savePerson() = Unit
+        override fun uploadAvatar(bytes: ByteArray, extension: String) = Unit
+        override fun clearError() { state.value = state.value.copy(error = null) }
+        override fun clearSuccess() { state.value = state.value.copy(isSuccess = false) }
+    }
 }

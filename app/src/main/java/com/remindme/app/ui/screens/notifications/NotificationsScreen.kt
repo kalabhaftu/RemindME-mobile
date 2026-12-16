@@ -63,6 +63,7 @@ import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
 import com.remindme.app.ui.designsystem.theme.tabularNumbers
 import com.remindme.app.ui.designsystem.tokens.SizeTokens
 import com.remindme.app.ui.designsystem.tokens.SpacingTokens
+import com.remindme.app.ui.lifecycle.RefreshOnReturnEffect
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -80,6 +81,8 @@ fun NotificationsScreen(
     val spacing = RemindMeThemeTokens.spacing
     val snackbarHostState = remember { SnackbarHostState() }
     val retryLabel = stringResource(R.string.action_retry)
+
+    RefreshOnReturnEffect(viewModel::loadData)
 
     LaunchedEffect(uiState.error) {
         val err = uiState.error ?: return@LaunchedEffect
