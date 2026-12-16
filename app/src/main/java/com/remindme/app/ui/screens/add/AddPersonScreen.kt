@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -290,6 +291,23 @@ fun AddPersonScreen(
                 showDatePicker = false
             },
             dateOnly = true
+        )
+    }
+
+    // Keep the edit form from accepting input before its saved values arrive.
+    // Otherwise the asynchronous loadPerson response can overwrite a date (or
+    // another field) the user just changed in the still-visible form.
+    if (uiState.isLoading) {
+        AlertDialog(
+            onDismissRequest = {},
+            confirmButton = {},
+            title = { Text(text = stringResource(R.string.status_loading_person)) },
+            text = {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    RemindMeLoadingIndicator(size = SizeTokens.iconLg)
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         )
     }
 

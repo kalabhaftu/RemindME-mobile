@@ -36,6 +36,7 @@
     <string name="action_mark_done">Mark done</string>
     <string name="action_snooze">Snooze</string>
     <string name="action_remove">Remove</string>
+    <string name="status_loading_person">Loading person…</string>
 
     <!-- Offline & Sync -->
     <string name="status_offline_banner">Offline mode — showing cached reminders. Changes will sync automatically.</string>
