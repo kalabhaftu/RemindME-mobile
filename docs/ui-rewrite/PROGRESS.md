@@ -1,7 +1,7 @@
 # Rewrite Progress Tracker
 
-**Active Branch:** `feat/material3-expressive-rewrite`  
-**Current Phase:** Complete — Phases 1–12 Verified & Ready for Review
+**Active Branch:** `preview`
+**Current Phase:** Device and assistive-technology verification pending
 
 ## Phase Checklist
 
@@ -16,3 +16,8 @@
 - [x] **Phase 9:** Performance & leak fixes (`NotificationsViewModel.onCleared()`, `ComputedFields` leap-year fix), JVM unit tests (`DesignSystemAndThemeTest`, `ComputedFieldsAndOccurrenceTest`, `OccurrenceSchedulerTest`), and Compose instrumented test suite (`MainScreenTest`, `RemindMeUiRewriteTest` via `junit4.v2.createAndroidComposeRule`).
 - [x] **Phase 10:** Complete removal of legacy `ui/components`, `ui/theme`, `ui/utils`, `DataRepository.kt`, `ZODIAC_GLYPHS`, unused `strings.xml` entries, and unused Gradle dependencies/plugins (`jetbrains.compose`, `kyant-shapes`, `material-icons-extended`).
 - [x] **Phase 11–12:** Full post-rewrite parity, runtime crash, localization, accessibility, and Lint audit fixes: custom `NavigationViewModelDecorator` (`APPLICATION_KEY` + `INITIALIZED` `SavedStateRegistryOwner`), non-blocking `Dispatchers.IO` FCM registration, `RemindMePasswordField` stale-closure clearing fix, offline banner on auth screens, `200%` font-scale button/row stacking, foldable `hingeGapDp`, `LocalizedLabels`, `clearError()` snackbar dismissal across all ViewModels, `androidx.fragment:1.5.7` constraint + `NonObservableLocale`/`DefaultLocale` fixes, dead code cleanup (`QuickAddSheet.kt`, `AppConstants.kt`, unused launcher XMLs/strings), regression tests (`MotionAndTokensRegressionTest`, `RemindMeUiRewriteTest`), and verified `14/14` unit tests + `0` Lint Fatal/Errors + clean debug/release APK builds.
+# In-app return freshness follow-up (2026-12-17)
+
+- Fixed a gap in the shared refresh effect: listening only for `ON_STOP` → `ON_START` may miss an in-app Navigation 3 return, whose entries can transition through `STARTED`. The effect now refreshes on a return to `RESUMED` after `ON_PAUSE`, without firing on the initial resume. This affects Dashboard, People, Subscriptions, Tasks, Holidays, Search, and Notifications; Person Detail retains its own resume reload.
+- Added a JVM lifecycle regression for initial resume, a `STARTED` → `RESUMED` route return, and background/foreground lifecycle. Added an instrumented NavDisplay parent → editor → back regression. The full JVM suite passes 19/19 and `compileDebugAndroidTestKotlin` passes with the installed JDK 17.0.21.103 selected for this command because the configured `.102` directory is missing.
+- No Android emulator is installed and `adb devices -l` is empty, so the instrumented test and TECNO interaction still await a device. No database or reminder data was changed.

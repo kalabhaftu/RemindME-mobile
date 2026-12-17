@@ -41,7 +41,7 @@
 
 13. **Device/Emulator Availability (Environmental Constraint — OPEN):**
    - `adb devices` reports no attached physical devices or emulators locally.
-   - **Status:** Verified via JVM unit tests (`14/14` passed), `lintDebug` (`0` Fatal, `0` Error), `compileDebugAndroidTestKotlin`, `assembleDebug`, `assembleRelease`, and Compose Previews; on-device `connectedDebugAndroidTest` execution awaits an attached Android device or emulator.
+   - **Status:** At the earlier full verification checkpoint, 14 JVM tests passed along with `lintDebug` (`0` Fatal, `0` Error), `compileDebugAndroidTestKotlin`, `assembleDebug`, `assembleRelease`, and Compose Previews. The current JVM suite passes 19 tests; on-device `connectedDebugAndroidTest` execution awaits an attached Android device or emulator.
 
 14. **Calendar events missing earlier in a navigated week — SOURCE FIXED, DEVICE CHECK OPEN:**
    - Dashboard occurrence generation started at the selected navigation date even though the week strip displays the whole Sunday–Saturday span. This omitted events before that date in the visible week. It now covers the month grid's full visible range and retains the upcoming window; `dashboardWeekRangeIncludesEventsBeforeTheNavigatedDay` is the regression test.
@@ -50,6 +50,6 @@
 15. **Edit birthdate picker intermittently not applying its selection — NOT REPRODUCED, DEVICE CHECK OPEN:**
    - Add and edit share the same `RemindMeDateTimePickerDialog` callback path, and existing Compose tests cover the edit draft and add form wiring. The current environment has no connected device; do not call this device bug fixed based only on source/compile checks.
 
-16. **Screen data sometimes stays stale after returning to the app — SOURCE PATH PRESENT, DEVICE CHECK OPEN:**
-   - `RefreshOnReturnEffect` observes `ON_STOP` followed by `ON_START` and refreshes Dashboard, People, Subscriptions, Tasks, Holidays, Search, and Notifications. Person Detail separately reloads on `ON_RESUME`. This rules out a missing lifecycle refresh hook in those screens, but does not prove the reported behavior is resolved on-device or after a specific edit/navigation sequence.
-   - **Status:** `adb devices -l` currently reports no attached device. Reproduce with the same record and navigation sequence when a device is available; inspect whether the mutation succeeds and whether the destination reloads afterward. Do not create or alter production test data.
+16. **Screen data sometimes stays stale after returning to the app — SOURCE FIXED, DEVICE CHECK OPEN:**
+   - `RefreshOnReturnEffect` previously watched only `ON_STOP` → `ON_START`, which does not cover Navigation 3 entries that pause at `STARTED` during in-app route changes. It now refreshes once when an already-resumed screen resumes after `ON_PAUSE`, covering in-app return and app foregrounding. Dashboard, People, Subscriptions, Tasks, Holidays, Search, and Notifications use this shared effect; Person Detail separately reloads on `ON_RESUME`.
+   - **Status:** A lifecycle regression covers `STARTED` → `RESUMED` and `CREATED` → `RESUMED`; the NavDisplay parent → editor → back instrumented regression compiles. `adb devices -l` reports no attached device, so the user-reported live flow remains unconfirmed. Do not create or alter production test data.

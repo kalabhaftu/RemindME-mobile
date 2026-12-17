@@ -49,6 +49,7 @@ import com.remindme.app.ui.designsystem.components.RemindMeDateTimePickerDialog
 import com.remindme.app.ui.designsystem.theme.RemindMeTheme
 import com.remindme.app.ui.designsystem.theme.buildCustomColorScheme
 import com.remindme.app.ui.designsystem.tokens.AppIcons
+import com.remindme.app.ui.lifecycle.RefreshOnReturnEffect
 import com.remindme.app.ui.navigation.rememberRemindMeViewModelStoreNavEntryDecorator
 import com.remindme.app.ui.preferences.AppearancePreferences
 import com.remindme.app.ui.preferences.ChannelPref
@@ -290,6 +291,44 @@ class RemindMeUiRewriteTest {
         composeTestRule.onNodeWithText("GoToSecond").performClick()
         composeTestRule.onNodeWithText("SecondScreenLoaded").assertIsDisplayed()
         assertSame(composeTestRule.activity.application, resolvedRouteBApp)
+    }
+
+    @Test
+    fun refreshOnReturnEffect_refreshesParentAfterNavigationBack() {
+        var refreshCount by mutableStateOf(0)
+
+        composeTestRule.setContent {
+            val backStack = remember { mutableStateListOf<TestRoute>(TestRoute.First) }
+            RemindMeTheme(preferences = AppearancePreferences(useDynamicColor = false)) {
+                NavDisplay(
+                    backStack = backStack,
+                    onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
+                    entryDecorators = listOf(
+                        rememberSaveableStateHolderNavEntryDecorator(),
+                        rememberRemindMeViewModelStoreNavEntryDecorator()
+                    ),
+                    entryProvider = entryProvider {
+                        entry<TestRoute.First> {
+                            RefreshOnReturnEffect { refreshCount++ }
+                            Text(text = "RefreshCount:$refreshCount")
+                            Button(onClick = { backStack.add(TestRoute.Second) }) {
+                                Text(text = "OpenEditor")
+                            }
+                        }
+                        entry<TestRoute.Second> {
+                            Button(onClick = { backStack.removeAt(backStack.lastIndex) }) {
+                                Text(text = "ReturnToList")
+                            }
+                        }
+                    }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("RefreshCount:0").assertIsDisplayed()
+        composeTestRule.onNodeWithText("OpenEditor").performClick()
+        composeTestRule.onNodeWithText("ReturnToList").assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithText("RefreshCount:1").assertIsDisplayed()
     }
 
     @Test
