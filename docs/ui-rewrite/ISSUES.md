@@ -42,3 +42,10 @@
 13. **Device/Emulator Availability (Environmental Constraint — OPEN):**
    - `adb devices` reports no attached physical devices or emulators locally.
    - **Status:** Verified via JVM unit tests (`14/14` passed), `lintDebug` (`0` Fatal, `0` Error), `compileDebugAndroidTestKotlin`, `assembleDebug`, `assembleRelease`, and Compose Previews; on-device `connectedDebugAndroidTest` execution awaits an attached Android device or emulator.
+
+14. **Calendar events missing earlier in a navigated week — SOURCE FIXED, DEVICE CHECK OPEN:**
+   - Dashboard occurrence generation started at the selected navigation date even though the week strip displays the whole Sunday–Saturday span. This omitted events before that date in the visible week. It now covers the month grid's full visible range and retains the upcoming window; `dashboardWeekRangeIncludesEventsBeforeTheNavigatedDay` is the regression test.
+   - **Status:** Targeted unit test and `compileDebugKotlin` pass. Confirm the calendar on a connected device when available.
+
+15. **Edit birthdate picker intermittently not applying its selection — NOT REPRODUCED, DEVICE CHECK OPEN:**
+   - Add and edit share the same `RemindMeDateTimePickerDialog` callback path, and existing Compose tests cover the edit draft and add form wiring. The current environment has no connected device; do not call this device bug fixed based only on source/compile checks.

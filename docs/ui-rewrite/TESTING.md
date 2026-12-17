@@ -30,3 +30,9 @@
 - [x] Contrast, Themes, Density & Motion Tokens: Verified via `DesignSystemAndThemeTest`, `MotionAndTokensRegressionTest`, and `RemindMeUiRewriteTest`
 - [x] JVM Business & Domain Logic: `ComputedFieldsAndOccurrenceTest` (including leap-year fix) + `OccurrenceSchedulerTest`
 - [ ] On-Device Interactive Run (requires attached Android device or AVD): Live window resizing, interactive TalkBack sweep, end-to-end instrumented UI execution (`connectedDebugAndroidTest`)
+
+## 3. User-Reported Mobile Calendar Follow-Up (2026-12-17)
+
+Week navigation keeps `currentMonth` on the navigated day, while the dashboard previously generated occurrences starting at that exact date. The week strip shows the full Sunday–Saturday span, so events earlier in the visible week could be omitted. `DashboardOccurrenceRange.startDate()` now starts at the first visible cell of the month grid (or today, whichever is earlier), and `endDate()` covers the full month-grid trailing cells plus the existing 30-day upcoming window. Both cached and remote dashboard fetches use that range.
+
+Verification: `:app:testDebugUnitTest --tests com.remindme.app.utils.ComputedFieldsAndOccurrenceTest :app:compileDebugKotlin` passes; the targeted class reports 7 tests, 0 failures and 0 errors. A regression places the dashboard on Dec 22, 2026 and confirms a Dec 21 event in the range. `git diff --check` passed. `adb devices -l` showed no connected device, so the live calendar behavior and the separately reported edit-date-picker interaction still need device verification; no records were changed.
