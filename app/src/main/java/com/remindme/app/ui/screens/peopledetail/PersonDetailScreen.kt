@@ -23,7 +23,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,11 +37,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.remindme.app.R
@@ -65,6 +61,7 @@ import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
 import com.remindme.app.ui.designsystem.theme.tabularNumbers
 import com.remindme.app.ui.designsystem.tokens.SizeTokens
 import com.remindme.app.ui.designsystem.tokens.SpacingTokens
+import com.remindme.app.ui.lifecycle.RefreshOnReturnEffect
 import com.remindme.app.ui.screens.people.localizedRelationshipLabel
 import com.remindme.app.utils.ComputedFields
 import java.time.LocalDate
@@ -91,17 +88,7 @@ fun PersonDetailScreen(
     LaunchedEffect(personId) {
         viewModel.loadPerson()
     }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, personId) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.loadPerson()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    RefreshOnReturnEffect(viewModel::loadPerson)
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val spacing = RemindMeThemeTokens.spacing

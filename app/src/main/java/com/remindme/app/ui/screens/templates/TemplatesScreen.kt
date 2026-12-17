@@ -57,6 +57,7 @@ import com.remindme.app.ui.designsystem.components.RemindMeTopAppBar
 import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
 import com.remindme.app.ui.designsystem.tokens.SizeTokens
 import com.remindme.app.ui.designsystem.tokens.SpacingTokens
+import com.remindme.app.ui.lifecycle.RefreshOnReturnEffect
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,6 +70,8 @@ fun TemplatesScreen(
     val spacing = RemindMeThemeTokens.spacing
     var showCreate by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
+
+    RefreshOnReturnEffect { viewModel.loadTemplates() }
 
     LaunchedEffect(uiState.error) {
         uiState.error?.let { snackbarHostState.showSnackbar(it) }
