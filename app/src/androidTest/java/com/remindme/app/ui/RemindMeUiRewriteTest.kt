@@ -69,6 +69,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 /** Instrumented UI, theming, accessibility, font-scale, and RTL tests. */
 class RemindMeUiRewriteTest {
@@ -209,6 +210,29 @@ class RemindMeUiRewriteTest {
         composeTestRule.runOnIdle {
             assertEquals(LocalDateTime.of(1991, 5, 11, 12, 0), model.uiState.value.birthdate)
         }
+    }
+
+    @Test
+    fun addPersonDatePickerCommitsTheSelectedBirthdateToTheForm() {
+        val model = FakeAddPersonFormModel(initialState = AddPersonUiState())
+
+        composeTestRule.setContent {
+            RemindMeTheme(preferences = AppearancePreferences(useDynamicColor = false)) {
+                AddPersonScreen(viewModel = model)
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.field_birthdate_placeholder))
+            .assertIsDisplayed()
+            .performClick()
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.action_confirm)).performClick()
+        composeTestRule.waitForIdle()
+
+        val selectedBirthdate = checkNotNull(model.uiState.value.birthdate)
+        assertEquals(12, selectedBirthdate.hour)
+        composeTestRule.onNodeWithText(selectedBirthdate.format(DateTimeFormatter.ofPattern("MMM d, yyyy")))
+            .assertIsDisplayed()
     }
 
     @Test
@@ -356,8 +380,10 @@ class RemindMeUiRewriteTest {
 
     class NavTestSecondAndroidViewModel(app: Application) : AndroidViewModel(app)
 
-    private class FakeAddPersonFormModel : AddPersonFormModel {
-        private val state = MutableStateFlow(AddPersonUiState(isLoading = true, existingPersonId = "person-1"))
+    private class FakeAddPersonFormModel(
+        initialState: AddPersonUiState = AddPersonUiState(isLoading = true, existingPersonId = "person-1")
+    ) : AddPersonFormModel {
+        private val state = MutableStateFlow(initialState)
         override val uiState: StateFlow<AddPersonUiState> = state
 
         fun finishLoading() {
