@@ -49,3 +49,7 @@
 
 15. **Edit birthdate picker intermittently not applying its selection — NOT REPRODUCED, DEVICE CHECK OPEN:**
    - Add and edit share the same `RemindMeDateTimePickerDialog` callback path, and existing Compose tests cover the edit draft and add form wiring. The current environment has no connected device; do not call this device bug fixed based only on source/compile checks.
+
+16. **Screen data sometimes stays stale after returning to the app — SOURCE PATH PRESENT, DEVICE CHECK OPEN:**
+   - `RefreshOnReturnEffect` observes `ON_STOP` followed by `ON_START` and refreshes Dashboard, People, Subscriptions, Tasks, Holidays, Search, and Notifications. Person Detail separately reloads on `ON_RESUME`. This rules out a missing lifecycle refresh hook in those screens, but does not prove the reported behavior is resolved on-device or after a specific edit/navigation sequence.
+   - **Status:** `adb devices -l` currently reports no attached device. Reproduce with the same record and navigation sequence when a device is available; inspect whether the mutation succeeds and whether the destination reloads afterward. Do not create or alter production test data.
