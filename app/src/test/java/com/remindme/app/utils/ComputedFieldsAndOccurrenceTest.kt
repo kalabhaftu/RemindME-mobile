@@ -127,6 +127,36 @@ class ComputedFieldsAndOccurrenceTest {
     }
 
     @Test
+    fun dashboardWeekRangeIncludesEventsBeforeTheNavigatedDay() {
+        val today = LocalDate.of(2026, 12, 17)
+        // The week headed by Tuesday, Dec 22 displays Sunday, Dec 20 first.
+        // Starting occurrence generation on currentMonth itself used to omit
+        // events on Dec 20 and 21 even though those cells were visible.
+        val currentMonth = LocalDate.of(2026, 12, 22)
+        val mondayReminder = ReminderItem(
+            id = "visible-monday-task",
+            userId = "user-1",
+            category = CategoryType.TASK,
+            name = "Visible Monday reminder",
+            createdAt = LocalDateTime.of(2026, 1, 1, 9, 0),
+            updatedAt = LocalDateTime.of(2026, 1, 1, 9, 0),
+            taskDetails = TaskDetails(dueAt = "2026-12-21T09:00:00Z")
+        )
+
+        val startDate = DashboardOccurrenceRange.startDate(currentMonth, today)
+        val endDate = DashboardOccurrenceRange.endDate(currentMonth, today)
+        val occurrences = OccurrenceCalculator.generateOccurrences(
+            items = listOf(mondayReminder),
+            startDate = startDate,
+            endDate = endDate,
+            today = today
+        )
+
+        assertEquals(LocalDate.of(2026, 11, 29), startDate)
+        assertTrue(occurrences.any { it.item.id == "visible-monday-task" && it.date == LocalDate.of(2026, 12, 21) })
+    }
+
+    @Test
     fun leapDayBirthdaysStayValidAndReturnOnLeapYears() {
         val birthday = ReminderItem(
             id = "leap-birthday",

@@ -82,8 +82,9 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
             val cached = repository.cachedSnapshot()
             if (requestGeneration == fetchGeneration.get() && cached.isNotEmpty() && _uiState.value.reminders.isEmpty()) {
                 val today = LocalDate.now()
-                val startPeriod = _uiState.value.currentMonth
-                val endPeriod = com.remindme.app.utils.DashboardOccurrenceRange.endDate(startPeriod, today)
+                val currentMonth = _uiState.value.currentMonth
+                val startPeriod = com.remindme.app.utils.DashboardOccurrenceRange.startDate(currentMonth, today)
+                val endPeriod = com.remindme.app.utils.DashboardOccurrenceRange.endDate(currentMonth, today)
                 _uiState.update {
                     it.copy(
                         reminders = cached,
@@ -95,8 +96,9 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
                 val parsed = repository.getReminders()
                 if (requestGeneration != fetchGeneration.get()) return@launch
                 val today = LocalDate.now()
-                val startPeriod = _uiState.value.currentMonth
-                val endPeriod = com.remindme.app.utils.DashboardOccurrenceRange.endDate(startPeriod, today)
+                val currentMonth = _uiState.value.currentMonth
+                val startPeriod = com.remindme.app.utils.DashboardOccurrenceRange.startDate(currentMonth, today)
+                val endPeriod = com.remindme.app.utils.DashboardOccurrenceRange.endDate(currentMonth, today)
                 val occurrences = OccurrenceCalculator.generateOccurrences(parsed, startPeriod, endPeriod, today)
 
                 val notificationScheduler = com.remindme.app.services.NotificationSchedulingService(getApplication())
