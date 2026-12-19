@@ -11,6 +11,18 @@ enum class ThemeMode {
     AMOLED
 }
 
+enum class ThemeVariant(val displayName: String) {
+    BASELINE("Baseline"),
+    NEUTRAL("Neutral"),
+    VIBRANT("Vibrant"),
+    EXPRESSIVE("Expressive"),
+    FIDELITY("Fidelity"),
+    CONTENT("Content"),
+    MONOCHROME("Monochrome"),
+    RAINBOW("Rainbow"),
+    FRUIT_SALAD("Fruit salad")
+}
+
 enum class ColorPalettePreset(
     val displayName: String,
     val previewArgb: Long
@@ -60,6 +72,7 @@ data class AppearancePreferences(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val useDynamicColor: Boolean = true,
     val colorPalette: ColorPalettePreset = ColorPalettePreset.COBALT,
+    val themeVariant: ThemeVariant? = ThemeVariant.BASELINE,
     val customAccentArgb: Long = 0xFF2563EB,
     val contentDensity: ContentDensity = ContentDensity.STANDARD,
     val motionPreference: MotionPreference = MotionPreference.FOLLOW_SYSTEM,

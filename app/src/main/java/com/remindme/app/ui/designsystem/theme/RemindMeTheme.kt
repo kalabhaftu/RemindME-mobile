@@ -61,7 +61,8 @@ fun RemindMeTheme(
         amoled = isAmoled,
         useDynamicColor = preferences.useDynamicColor,
         palette = preferences.colorPalette,
-        customAccentArgb = preferences.customAccentArgb
+        customAccentArgb = preferences.customAccentArgb,
+        themeVariant = preferences.themeVariant
     )
     val colorScheme = animateColorScheme(target = rawScheme, motion = motion)
     val extendedColors = if (isDark) darkExtendedColors() else lightExtendedColors()

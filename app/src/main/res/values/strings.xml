@@ -451,6 +451,7 @@
     <string name="appearance_dynamic_desc">Adapt theme colors to your system wallpaper (Android 12+)</string>
     <string name="appearance_dynamic_unavailable">Dynamic color requires Android 12 or newer. Using selected theme palette.</string>
     <string name="appearance_curated_themes">Curated Themes</string>
+    <string name="appearance_material_variants">Material Theme Variants</string>
     <string name="appearance_custom_accent">Custom Accent Color</string>
     <string name="appearance_custom_hue">Custom hue slider</string>
     <string name="appearance_swatch_cd">Select accent color %1$s</string>

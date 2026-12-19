@@ -17,6 +17,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 val LocalIsOffline = staticCompositionLocalOf { false }
 
+internal fun hasValidatedInternet(hasInternet: Boolean, isValidated: Boolean): Boolean =
+    hasInternet && isValidated
+
 fun observeOfflineState(context: Context): Flow<Boolean> = callbackFlow {
     val cm = context.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
     if (cm == null) {
@@ -28,9 +31,11 @@ fun observeOfflineState(context: Context): Flow<Boolean> = callbackFlow {
     fun computeIsOnline(): Boolean = runCatching {
         val network = cm.activeNetwork ?: return@runCatching false
         val caps = cm.getNetworkCapabilities(network) ?: return@runCatching false
-        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+        hasValidatedInternet(
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET),
             caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-    }.getOrDefault(true)
+        )
+    }.getOrDefault(false)
 
     trySend(!computeIsOnline())
 
@@ -44,8 +49,10 @@ fun observeOfflineState(context: Context): Flow<Boolean> = callbackFlow {
         }
 
         override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
-            val online = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            val online = hasValidatedInternet(
+                networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET),
                 networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            )
             trySend(!online)
         }
     }

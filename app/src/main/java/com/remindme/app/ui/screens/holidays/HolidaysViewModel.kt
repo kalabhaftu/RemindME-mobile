@@ -44,7 +44,7 @@ data class PublicHoliday(
 data class HolidaysUiState(
     val holidays: List<PublicHoliday> = emptyList(),
     val countries: List<Country> = emptyList(),
-    val selectedCountry: String = "US",
+    val selectedCountry: String = "ET",
     val subscribedKeys: Set<String> = emptySet(),
     val isLoadingCountries: Boolean = true,
     val isLoadingHolidays: Boolean = false,

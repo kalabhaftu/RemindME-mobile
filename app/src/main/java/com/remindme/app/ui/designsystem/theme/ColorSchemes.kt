@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.graphics.ColorUtils
 import com.remindme.app.ui.preferences.ColorPalettePreset
+import com.remindme.app.ui.preferences.ThemeVariant
 
 @Immutable
 data class RemindMeExtendedColors(
@@ -72,11 +73,14 @@ fun resolveColorScheme(
     amoled: Boolean,
     useDynamicColor: Boolean,
     palette: ColorPalettePreset,
-    customAccentArgb: Long
+    customAccentArgb: Long,
+    themeVariant: ThemeVariant? = null
 ): ColorScheme {
     val context = LocalContext.current
     val baseScheme = if (useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else if (themeVariant != null) {
+        materialVariantColorScheme(variant = themeVariant, darkTheme = darkTheme)
     } else if (palette == ColorPalettePreset.CUSTOM) {
         buildCustomColorScheme(
             seed = Color(customAccentArgb.toInt()),

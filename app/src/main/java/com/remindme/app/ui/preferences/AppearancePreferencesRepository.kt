@@ -27,6 +27,7 @@ class AppearancePreferencesRepository(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val USE_DYNAMIC_COLOR = booleanPreferencesKey("use_dynamic_color")
         val COLOR_PALETTE = stringPreferencesKey("color_palette")
+        val THEME_VARIANT = stringPreferencesKey("theme_variant")
         val CUSTOM_ACCENT_ARGB = longPreferencesKey("custom_accent_argb")
         val CONTENT_DENSITY = stringPreferencesKey("content_density")
         val MOTION_PREFERENCE = stringPreferencesKey("motion_preference")
@@ -48,6 +49,9 @@ class AppearancePreferencesRepository(private val context: Context) {
                 colorPalette = prefs[Keys.COLOR_PALETTE]
                     ?.let { raw -> ColorPalettePreset.entries.find { it.name == raw } }
                     ?: ColorPalettePreset.COBALT,
+                themeVariant = prefs[Keys.THEME_VARIANT]
+                    ?.let { raw -> ThemeVariant.entries.find { it.name == raw } }
+                    ?: if (prefs.contains(Keys.COLOR_PALETTE)) null else ThemeVariant.BASELINE,
                 customAccentArgb = prefs[Keys.CUSTOM_ACCENT_ARGB] ?: 0xFF2563EB,
                 contentDensity = prefs[Keys.CONTENT_DENSITY]
                     ?.let { raw -> ContentDensity.entries.find { it.name == raw } }
@@ -70,6 +74,14 @@ class AppearancePreferencesRepository(private val context: Context) {
     suspend fun setColorPalette(preset: ColorPalettePreset) {
         context.appearanceDataStore.edit {
             it[Keys.COLOR_PALETTE] = preset.name
+            it.remove(Keys.THEME_VARIANT)
+            it[Keys.USE_DYNAMIC_COLOR] = false
+        }
+    }
+
+    suspend fun setThemeVariant(variant: ThemeVariant) {
+        context.appearanceDataStore.edit {
+            it[Keys.THEME_VARIANT] = variant.name
             it[Keys.USE_DYNAMIC_COLOR] = false
         }
     }
@@ -78,6 +90,7 @@ class AppearancePreferencesRepository(private val context: Context) {
         context.appearanceDataStore.edit {
             it[Keys.CUSTOM_ACCENT_ARGB] = argb
             it[Keys.COLOR_PALETTE] = ColorPalettePreset.CUSTOM.name
+            it.remove(Keys.THEME_VARIANT)
             it[Keys.USE_DYNAMIC_COLOR] = false
         }
     }

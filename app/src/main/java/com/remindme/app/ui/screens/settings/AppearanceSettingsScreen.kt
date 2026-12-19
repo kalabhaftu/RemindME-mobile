@@ -24,6 +24,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -82,6 +83,7 @@ import com.remindme.app.ui.preferences.CuratedAccentSeeds
 import com.remindme.app.ui.preferences.LocalAppearancePreferencesRepository
 import com.remindme.app.ui.preferences.MotionPreference
 import com.remindme.app.ui.preferences.ThemeMode
+import com.remindme.app.ui.preferences.ThemeVariant
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -233,6 +235,7 @@ fun AppearanceSettingsScreen(
                                     ) {
                                         rowPresets.forEach { (preset, label) ->
                                             val isSelected = !preferences.useDynamicColor &&
+                                                preferences.themeVariant == null &&
                                                 preferences.colorPalette == preset
                                             CuratedThemeSwatchTile(
                                                 label = label,
@@ -255,6 +258,33 @@ fun AppearanceSettingsScreen(
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                             Text(
+                                text = stringResource(R.string.appearance_material_variants),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(SpacingTokens.sm),
+                                verticalArrangement = Arrangement.spacedBy(SpacingTokens.xs)
+                            ) {
+                                ThemeVariant.entries.forEach { variant ->
+                                    val selected = !preferences.useDynamicColor &&
+                                        preferences.themeVariant == variant
+                                    FilterChip(
+                                        selected = selected,
+                                        onClick = {
+                                            motion.performSelectionHaptic(haptic)
+                                            scope.launch { repo.setThemeVariant(variant) }
+                                        },
+                                        label = { Text(variant.displayName) }
+                                    )
+                                }
+                            }
+
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                            Text(
                                 text = stringResource(R.string.appearance_custom_accent),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -267,6 +297,7 @@ fun AppearanceSettingsScreen(
                             ) {
                                 CuratedAccentSeeds.forEach { seed ->
                                     val isSelected = !preferences.useDynamicColor &&
+                                        preferences.themeVariant == null &&
                                         preferences.colorPalette == ColorPalettePreset.CUSTOM &&
                                         preferences.customAccentArgb == seed.argb
                                     val seedName = stringResource(seed.labelRes)

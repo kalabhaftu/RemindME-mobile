@@ -48,6 +48,7 @@ import com.remindme.app.services.OfflineSyncScheduler
 import com.remindme.app.services.PushTokenRegistrar
 import com.remindme.app.ui.designsystem.components.RemindMeLoadingIndicator
 import com.remindme.app.ui.designsystem.theme.RemindMeThemeTokens
+import com.remindme.app.ui.preferences.hasValidatedInternet
 import com.remindme.app.ui.designsystem.tokens.SizeTokens
 import com.remindme.app.ui.designsystem.tokens.SpacingTokens
 import com.remindme.app.ui.screens.add.AddPersonScreen
@@ -176,21 +177,16 @@ fun MainNavigation(
                 onInitialAuthResolved()
             }
             else -> {
-                val online = isDeviceOnline(context)
-                if (online) {
-                    AuthCache.clear(context)
-                    if (backStack.lastOrNull() != Login) {
-                        replaceRoot(Login)
+                // Supabase emits RefreshFailure for transient network/server
+                // errors and retries without deleting its saved session. Keep
+                // the local user cache and app shell until auth resolves.
+                val cachedUserId = AuthCache.getUserId(context)
+                if (cachedUserId != null) {
+                    if (backStack.lastOrNull() == AuthCheck) {
+                        replaceRoot(Main)
                     }
-                } else {
-                    val cachedUserId = AuthCache.getUserId(context)
-                    if (cachedUserId != null) {
-                        if (backStack.lastOrNull() == AuthCheck) {
-                            replaceRoot(Main)
-                        }
-                    } else if (backStack.lastOrNull() != Login) {
-                        replaceRoot(Login)
-                    }
+                } else if (backStack.lastOrNull() != Login) {
+                    replaceRoot(Login)
                 }
                 onInitialAuthResolved()
             }
@@ -476,5 +472,8 @@ private fun isDeviceOnline(context: Context): Boolean = runCatching {
         ?: return@runCatching false
     val network = cm.activeNetwork ?: return@runCatching false
     val caps = cm.getNetworkCapabilities(network) ?: return@runCatching false
-    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    hasValidatedInternet(
+        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET),
+        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    )
 }.getOrDefault(false)
